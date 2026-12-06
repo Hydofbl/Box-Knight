@@ -280,10 +280,13 @@ public class PlayerMovement : MonoBehaviour
         bodyPopTime = 0f;
     }
 
+    // Görünen sprite: kutu ya da şövalye
+    public Bounds VisibleBounds => (playerManager.isBoxModeOn ? boxRenderer : bodyRenderer).bounds;
+
     // Görünen sprite'ın tabanından toz çıkar
     public void Puff(int count, float speed)
     {
-        Bounds b = (playerManager.isBoxModeOn ? boxRenderer : bodyRenderer).bounds;
+        Bounds b = VisibleBounds;
         Dust.Burst(new Vector2(b.center.x, b.min.y), count, speed);
     }
 

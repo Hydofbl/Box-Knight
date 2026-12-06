@@ -29,7 +29,8 @@ public class GameManager : MonoBehaviour
         Refresh();
         gameObject.AddComponent<PauseMenu>().Init(buttonSprite);
         MusicPlayer.SetAmbience(SfxBank.I.caveAmbience);
-        LevelBanner.Show();
+        if (!LevelSession.Restarted) // ölüp yeniden başlayınca bölüm adı tekrar çıkmaz
+            LevelBanner.Show();
     }
 
     public void KeyCollected()

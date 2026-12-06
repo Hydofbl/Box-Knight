@@ -14,6 +14,9 @@ public class SceneFader : MonoBehaviour
     Image image;
     bool busy;
 
+    // Kararma ya da açılma sürüyor mu
+    public static bool Busy => instance && instance.busy;
+
     public static void Load(int buildIndex)
     {
         if (!instance)

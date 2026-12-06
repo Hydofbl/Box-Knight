@@ -11,6 +11,9 @@ public class Dust : MonoBehaviour
     float life, maxLife, gravity;
     SpriteRenderer sr;
     Color color;
+    bool unscaled; // ölüm anında zaman durmuşken de uçsun
+    bool gathering; // dağılmanın tersi: parça bir noktaya doğru toplanır
+    Vector2 from, to;
 
     // Tek beyaz piksel; ölçekle büyütülür
     public static Sprite PixelSprite
@@ -57,6 +60,35 @@ public class Dust : MonoBehaviour
         Burst(at + Vector2.down * 0.06f, 4, 0.4f);
     }
 
+    // Ölen şövalye ya da kutu piksel piksel dağılır; zaman durmuşken de hareket eder
+    public static void Shatter(Vector2 at, Color[] palette, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 offset = new Vector2(Random.Range(-5f, 5f), Random.Range(-7f, 7f)) * Pixel;
+            Vector2 v = (offset.normalized + Random.insideUnitCircle * 0.5f) * Random.Range(0.5f, 1.3f) + Vector2.up * 0.6f;
+            Spawn(at + offset, v, Random.Range(1, 3), Random.Range(0.45f, 0.75f), -5f,
+                palette[Random.Range(0, palette.Length)], true);
+        }
+    }
+
+    // Yeniden doğuş: parçalar çevreden gelip şövalyenin yerinde toplanır
+    public static void Gather(Vector2 at, Color[] palette, int count, float duration)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 start = at + Random.insideUnitCircle.normalized * Random.Range(0.14f, 0.26f);
+            Vector2 end = at + new Vector2(Random.Range(-4f, 4f), Random.Range(-8f, 8f)) * Pixel;
+            Dust d = Spawn(start, Vector2.zero, Random.Range(1, 3), duration * Random.Range(0.75f, 1f), 0f,
+                palette[Random.Range(0, palette.Length)], true);
+            d.gathering = true;
+            d.from = start;
+            d.to = end;
+            d.color.a = 0f;
+            d.sr.color = d.color;
+        }
+    }
+
     // Küçük artı şeklinde parıltı
     public static void Sparkle(Vector2 at)
     {
@@ -67,7 +99,7 @@ public class Dust : MonoBehaviour
         Spawn(at + Vector2.down * Pixel, Vector2.zero, 1, 0.18f, 0f, Color.white);
     }
 
-    static void Spawn(Vector2 at, Vector2 velocity, int size, float life, float gravity, Color color)
+    static Dust Spawn(Vector2 at, Vector2 velocity, int size, float life, float gravity, Color color, bool unscaled = false)
     {
         GameObject go = new GameObject("Dust");
         go.transform.localScale = new Vector3(size, size, 1f);
@@ -81,21 +113,33 @@ public class Dust : MonoBehaviour
         d.life = d.maxLife = life;
         d.gravity = gravity;
         d.color = color;
+        d.unscaled = unscaled;
         d.Snap();
+        return d;
     }
 
     void Update()
     {
-        life -= Time.deltaTime;
+        float dt = unscaled ? Time.unscaledDeltaTime : Time.deltaTime;
+        life -= dt;
         if (life <= 0f)
         {
             Destroy(gameObject);
             return;
         }
-        velocity.y += gravity * Time.deltaTime;
-        velocity *= Mathf.Exp(-4f * Time.deltaTime);
-        pos += velocity * Time.deltaTime;
-        color.a = Mathf.Clamp01(life / maxLife * 1.5f);
+        if (gathering)
+        {
+            float k = 1f - life / maxLife;
+            pos = Vector2.Lerp(from, to, k * k); // yavaş başlar, hızlanarak yerine oturur
+            color.a = Mathf.Clamp01(k * 2.5f);
+        }
+        else
+        {
+            velocity.y += gravity * dt;
+            velocity *= Mathf.Exp(-4f * dt);
+            pos += velocity * dt;
+            color.a = Mathf.Clamp01(life / maxLife * 1.5f);
+        }
         sr.color = color;
         Snap();
     }

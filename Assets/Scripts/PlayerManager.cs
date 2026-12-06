@@ -14,12 +14,26 @@ public class PlayerManager : MonoBehaviour
     public bool onTheDoor;
     public bool isDead;
     public bool isExiting;
+    bool spawning;
 
-    // Ölürken ya da kapıdan çıkarken oyuncu girdisi ve hareketi durur
-    public bool Frozen => isDead || isExiting;
+    // Ölürken, yeniden belirirken ya da kapıdan çıkarken oyuncu girdisi ve hareketi durur
+    public bool Frozen => isDead || isExiting || spawning;
 
-    // Bu denemenin süresi: gerçek zaman (nişandaki ağır çekim de sayılır), duraklatma sayılmaz. Ölünce sahne baştan yüklenir.
+    // Bölüm süresi: gerçek zaman (nişandaki ağır çekim de sayılır), duraklatma sayılmaz.
+    // Ölünce sahne baştan yüklenir ama süre LevelSession ile kaldığı yerden sürer.
     float runTime;
+
+    // Dağılan parçaların renkleri sprite'lardan alındı
+    static readonly Color[] KnightColors =
+    {
+        new Color32(114, 214, 206, 255), new Color32(65, 112, 137, 255), new Color32(34, 34, 34, 255),
+        new Color32(253, 247, 237, 255), new Color32(247, 134, 151, 255), new Color32(220, 74, 123, 255),
+    };
+    static readonly Color[] BoxColors =
+    {
+        new Color32(206, 152, 92, 255), new Color32(158, 104, 64, 255), new Color32(34, 34, 34, 255),
+        new Color32(240, 214, 160, 255), new Color32(104, 64, 44, 255),
+    };
 
     public GameObject Box => box;
     public GameObject Body => body;
@@ -37,7 +51,42 @@ public class PlayerManager : MonoBehaviour
         playerMovement = GetComponent<PlayerMovement>();
         isBoxModeOn = false;
         onTheDoor = false;
+        runTime = LevelSession.CarriedTime;
+        if (LevelSession.Restarted)
+        {
+            spawning = true;
+            StartCoroutine(Respawned());
+        }
     }
+
+    // Yeniden başlayınca: ekran açıldıktan sonra parçalar şövalyenin yerinde toplanır, şövalye zıplayarak belirir.
+    // Ekran açılmadan oynarsa kararmanın içinde kalıp görünmez.
+    IEnumerator Respawned()
+    {
+        yield return null; // PlayerMovement.Start sprite'ları hazırlasın
+        Bounds b = playerMovement.VisibleBounds;
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>();
+        foreach (SpriteRenderer sr in renderers)
+            sr.enabled = false;
+
+        while (SceneFader.Busy)
+            yield return null;
+        yield return new WaitForSeconds(0.05f);
+
+        const float GatherTime = 0.35f;
+        Dust.Gather(b.center, KnightColors, 22, GatherTime);
+        yield return new WaitForSeconds(GatherTime);
+
+        foreach (SpriteRenderer sr in renderers)
+            if (sr)
+                sr.enabled = true;
+        MusicPlayer.PlaySfx(SfxBank.I.boxOut, 0.8f, 1.1f);
+        playerMovement.PopBody();
+        playerMovement.Puff(10, 0.4f);
+        spawning = false;
+    }
+
+    public void Restart() => LevelSession.Restart(runTime);
 
     void Update()
     {
@@ -53,7 +102,7 @@ public class PlayerManager : MonoBehaviour
 
         if (GameInput.RestartDown)
         {
-            SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
+            Restart();
         }
 
         if (GameInput.DoorDown && gameManager.isGateOpen && onTheDoor)
@@ -134,17 +183,35 @@ public class PlayerManager : MonoBehaviour
         return true;
     }
 
+    // Zaman durur, kırmızıya boyanır, kısa bir an sonra piksel piksel dağılır; sonra bölüm baştan kurulur
     IEnumerator Die()
     {
         isDead = true;
         Time.timeScale = 0;
         MusicPlayer.PlaySfx(deathSound);
         CameraFollow.Shake(0.05f, 0.35f);
-        foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>())
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>();
+        foreach (SpriteRenderer sr in renderers)
             sr.color = new Color(1f, 0.25f, 0.25f, sr.color.a);
 
-        yield return new WaitForSecondsRealtime(0.4f);
-        SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
+        yield return DeathPause(0.1f);
+        Bounds b = playerMovement.VisibleBounds;
+        foreach (SpriteRenderer sr in renderers)
+            sr.enabled = false;
+        Dust.Shatter(b.center, isBoxModeOn ? BoxColors : KnightColors, isBoxModeOn ? 18 : 26);
+
+        yield return DeathPause(0.45f);
+        Restart();
+    }
+
+    // Ölüm anı da bölüm süresine sayılır
+    IEnumerator DeathPause(float seconds)
+    {
+        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+        {
+            runTime += Time.unscaledDeltaTime;
+            yield return null;
+        }
     }
 
     // Kapıya doğru küçülüp kaybolur, kısa bir müzik cümlesi çalar, sonra sonraki bölüm

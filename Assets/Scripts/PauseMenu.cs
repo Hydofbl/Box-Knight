@@ -60,7 +60,14 @@ public class PauseMenu : MonoBehaviour
 
     void Resume() => SetPaused(false);
     void OpenSettings() => SettingsMenu.Open(buttonSprite, () => Select(settingsButton));
-    void Restart() => SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
+    void Restart()
+    {
+        PlayerManager player = FindFirstObjectByType<PlayerManager>();
+        if (player)
+            player.Restart(); // süre korunur
+        else
+            SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
+    }
     void MainMenu() => SceneFader.Load(0);
 
     void Build()
