@@ -18,7 +18,7 @@ public class MainMenu : MonoBehaviour
     {
         // Sahne değişince kesilmesin diye kalıcı kaynaktan çal
         MusicPlayer.PlaySfx(clickSound);
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex+1);
+        SceneFader.Load(SceneManager.GetActiveScene().buildIndex + 1);
     }
 
     public void QuitGame()

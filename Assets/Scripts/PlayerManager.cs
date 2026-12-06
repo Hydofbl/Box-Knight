@@ -15,6 +15,7 @@ public class PlayerManager : MonoBehaviour
     public bool isDead;
 
     public GameObject Box => box;
+    public GameObject Body => body;
 
     private PlayerMovement playerMovement;
 
@@ -44,12 +45,12 @@ public class PlayerManager : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.R))
         {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
         }
 
         if (Input.GetKeyDown(KeyCode.E) && gameManager.isGateOpen && onTheDoor)
         {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex+1);
+            SceneFader.Load(SceneManager.GetActiveScene().buildIndex + 1);
         }
 
         if (onTheDoor && !gameManager.doorText.activeInHierarchy)
@@ -70,11 +71,14 @@ public class PlayerManager : MonoBehaviour
             box.SetActive(true);
             body.SetActive(false);
             playerMovement.Pop();
+            playerMovement.Puff(6, 0.3f);
         }
         else
         {
             body.SetActive(true);
             box.SetActive(false);
+            playerMovement.PopBody();
+            playerMovement.Puff(6, 0.3f);
         }
     }
 
@@ -95,8 +99,8 @@ public class PlayerManager : MonoBehaviour
         foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>())
             sr.color = new Color(1f, 0.25f, 0.25f, sr.color.a);
 
-        yield return new WaitForSecondsRealtime(0.5f);
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        yield return new WaitForSecondsRealtime(0.4f);
+        SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -116,6 +120,8 @@ public class PlayerManager : MonoBehaviour
     IEnumerator CollectKey(Transform key)
     {
         MusicPlayer.PlaySfx(keySound);
+        if (key.TryGetComponent(out Bob bob))
+            bob.enabled = false; // süzülmeyi durdur, konum dinlenme yerine döner
         SpriteRenderer sr = key.GetComponent<SpriteRenderer>();
         Vector3 startScale = key.localScale;
         Vector3 startPos = key.position;

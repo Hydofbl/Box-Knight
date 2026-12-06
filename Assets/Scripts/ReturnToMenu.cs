@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 // Credits'te herhangi bir tuş ya da tıkla ana menüye döner
 public class ReturnToMenu : MonoBehaviour
@@ -9,6 +8,6 @@ public class ReturnToMenu : MonoBehaviour
     void Update()
     {
         if (Time.timeSinceLevelLoad > MinDelay && Input.anyKeyDown)
-            SceneManager.LoadScene(0);
+            SceneFader.Load(0);
     }
 }

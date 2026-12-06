@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7884319957771065353}
   - component: {fileID: 726009151654866123}
   - component: {fileID: 8689832807774351988}
+  - component: {fileID: 1350316642}
   m_Layer: 8
   m_Name: DoorText
   m_TagString: Untagged
@@ -170,3 +171,18 @@ MonoBehaviour:
   _SortingLayer: 0
   _SortingLayerID: 0
   _SortingOrder: 0
+--- !u!114 &1350316642
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1479440444970996330}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4100400979cd4f7cbc87ee65034496dd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  pixels: 1
+  period: 1
+  sparkle: 0

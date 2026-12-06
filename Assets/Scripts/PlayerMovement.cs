@@ -44,9 +44,21 @@ public class PlayerMovement : MonoBehaviour
     // Juice: kutunun görseli ayrı bir çocukta esner, çarpıştırıcı etkilenmez
     private Transform boxVisual;
     private float boxBottom;
+    private Vector2 boxBase; // BoxMod'un ölçeğini geri alır; sprite gerçek piksel boyutunda çizilir
     private Vector2 squash = Vector2.one;
     private bool aiming;
     private float airSpeed;
+
+    // Şövalye animasyonu: dururken idle, yürürken koşu
+    static readonly int IdleState = Animator.StringToHash("KnightIdle");
+    static readonly int RunState = Animator.StringToHash("KnightRun");
+    private Animator bodyAnimator;
+    private Transform body;
+    private SpriteRenderer bodyRenderer, boxRenderer;
+    private Vector3 bodyBasePos;
+    private float bodyBottom;
+    private float bodyPopTime = 1f;
+    const float BodyPopDuration = 0.18f;
 
     void Start ()
     {
@@ -61,15 +73,23 @@ public class PlayerMovement : MonoBehaviour
         for (int i = 0; i < numberOfPoints; i++)
         {
             points[i] = Instantiate(point, transform.position, Quaternion.identity).gameObject;
-            points[i].transform.SetParent(pointsParent.transform);
 
+            // Piksel kare noktalar: 3 pikselden 1 piksele küçülür
             float k = (float)i / Mathf.Max(numberOfPoints - 1, 1);
-            points[i].transform.localScale *= Mathf.Lerp(1f, 0.35f, k);
+            points[i].transform.localScale = Vector3.one * Mathf.Round(Mathf.Lerp(3f, 1f, k));
+            points[i].transform.SetParent(pointsParent.transform, true);
             SpriteRenderer dot = points[i].GetComponent<SpriteRenderer>();
-            dot.color = new Color(dot.color.r, dot.color.g, dot.color.b, Mathf.Lerp(1f, 0.25f, k));
+            dot.sprite = Dust.PixelSprite;
+            dot.color = new Color(dot.color.r, dot.color.g, dot.color.b, Mathf.Lerp(1f, 0.35f, k));
         }
 
         CreateBoxVisual();
+
+        body = playerManager.Body.transform;
+        bodyAnimator = body.GetComponent<Animator>();
+        bodyRenderer = body.GetComponent<SpriteRenderer>();
+        bodyBasePos = body.localPosition;
+        bodyBottom = bodyRenderer.sprite.bounds.min.y;
     }
 
     void CreateBoxVisual()
@@ -78,7 +98,7 @@ public class PlayerMovement : MonoBehaviour
         GameObject go = new GameObject("BoxVisual");
         boxVisual = go.transform;
         boxVisual.SetParent(src.transform, false);
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        SpriteRenderer sr = boxRenderer = go.AddComponent<SpriteRenderer>();
         sr.sprite = src.sprite;
         sr.color = src.color;
         sr.sharedMaterial = src.sharedMaterial;
@@ -86,6 +106,7 @@ public class PlayerMovement : MonoBehaviour
         sr.sortingOrder = src.sortingOrder;
         src.enabled = false;
         boxBottom = src.sprite.bounds.min.y;
+        boxBase = new Vector2(1f / src.transform.localScale.x, 1f / src.transform.localScale.y);
     }
 
 	void Update ()
@@ -139,6 +160,8 @@ public class PlayerMovement : MonoBehaviour
         {
             if (pointsParent.activeInHierarchy)
                 pointsParent.SetActive(false);
+
+            UpdateBody();
         }
 
         // Fare bırakılınca ya da kutudan çıkınca ağır çekim her durumda biter
@@ -164,13 +187,39 @@ public class PlayerMovement : MonoBehaviour
         }
 
         squash = Vector2.Lerp(squash, target, 1f - Mathf.Exp(-20f * Time.unscaledDeltaTime));
-        boxVisual.localScale = new Vector3(squash.x, squash.y, 1f);
-        boxVisual.localPosition = new Vector3(0f, boxBottom * (1f - squash.y), 0f);
+        boxVisual.localScale = new Vector3(squash.x * boxBase.x, squash.y * boxBase.y, 1f);
+        boxVisual.localPosition = new Vector3(0f, boxBottom * boxBase.y * (1f - squash.y), 0f);
+    }
+
+    void UpdateBody()
+    {
+        int want = Mathf.Abs(rb.linearVelocity.x) > 0.1f ? RunState : IdleState;
+        if (bodyAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash != want)
+            bodyAnimator.Play(want);
+
+        // Kutudan çıkınca kısa bir uzayıp yerine oturma; ayak hizası korunur
+        bodyPopTime += Time.deltaTime / BodyPopDuration;
+        float p = 1f - Mathf.Clamp01(bodyPopTime);
+        float sy = 1f + 0.25f * p * p;
+        body.localScale = new Vector3(1f / sy, sy, 1f);
+        body.localPosition = bodyBasePos + Vector3.up * (bodyBottom * (1f - sy));
     }
 
     public void Pop()
     {
         squash = new Vector2(0.6f, 1.4f);
+    }
+
+    public void PopBody()
+    {
+        bodyPopTime = 0f;
+    }
+
+    // Görünen sprite'ın tabanından toz çıkar
+    public void Puff(int count, float speed)
+    {
+        Bounds b = (playerManager.isBoxModeOn ? boxRenderer : bodyRenderer).bounds;
+        Dust.Burst(new Vector2(b.center.x, b.min.y), count, speed);
     }
 
     void SetTimeScale(float scale)
@@ -224,6 +273,8 @@ public class PlayerMovement : MonoBehaviour
     {
         float a = Mathf.Clamp01(airSpeed / 5f);
         squash = new Vector2(1f + 0.4f * a, 1f - 0.4f * a);
+        if (a > 0.3f)
+            Puff(Mathf.RoundToInt(3f + 6f * a), 0.25f + 0.35f * a);
         if (a > 0.5f)
             CameraFollow.Shake(0.03f * a, 0.12f);
     }
@@ -233,6 +284,7 @@ public class PlayerMovement : MonoBehaviour
         audioSource.Play();
         rb.linearVelocity = LaunchVelocity();
         squash = new Vector2(0.75f, 1.3f);
+        Puff(4, 0.25f);
     }
 
     // Fareye uzaklık arttıkça güç artar (yay germe), launchForceLimit ile sınırlı

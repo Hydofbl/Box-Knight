@@ -24,7 +24,7 @@ AnimatorStateMachine:
   m_EntryPosition: {x: 50, y: 120, z: 0}
   m_ExitPosition: {x: 800, y: 120, z: 0}
   m_ParentStateMachinePosition: {x: 800, y: 20, z: 0}
-  m_DefaultState: {fileID: 4875671678683493544}
+  m_DefaultState: {fileID: -8255385501358945923}
 --- !u!1102 &-8255385501358945923
 AnimatorState:
   serializedVersion: 6
@@ -33,7 +33,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: KnightIdle
-  m_Speed: 1
+  m_Speed: 0.67
   m_CycleOffset: 0
   m_Transitions: []
   m_StateMachineBehaviours: []
