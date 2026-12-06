@@ -5,10 +5,35 @@ public class CameraFollow : MonoBehaviour
     public Transform followTransform;
     public float smoothSpeed = 0.5f;
 
+    static float shakeAmount, shakeTime, shakeDuration;
+    Vector3 followPos;
+
+    void Start()
+    {
+        followPos = transform.position;
+        shakeTime = 0f;
+    }
+
+    public static void Shake(float amount, float duration)
+    {
+        if (shakeTime > 0f && amount < shakeAmount * shakeTime / shakeDuration)
+            return;
+        shakeAmount = amount;
+        shakeDuration = shakeTime = duration;
+    }
+
     void LateUpdate()
     {
         float t = 1f - Mathf.Pow(1f - smoothSpeed, Time.deltaTime * 60f);
-        Vector3 target = new Vector3(followTransform.position.x, followTransform.position.y, transform.position.z);
-        transform.position = Vector3.Lerp(transform.position, target, t);
+        Vector3 target = new Vector3(followTransform.position.x, followTransform.position.y, followPos.z);
+        followPos = Vector3.Lerp(followPos, target, t);
+
+        Vector3 offset = Vector3.zero;
+        if (shakeTime > 0f)
+        {
+            shakeTime -= Time.unscaledDeltaTime;
+            offset = (Vector3)Random.insideUnitCircle * shakeAmount * Mathf.Max(shakeTime / shakeDuration, 0f);
+        }
+        transform.position = followPos + offset;
     }
 }

@@ -35801,6 +35801,8 @@ MonoBehaviour:
   body: {fileID: 1188284546}
   box: {fileID: 1849823742}
   gameManager: {fileID: 2058028183}
+  keySound: {fileID: 8300000, guid: 66c80774e6804f1dad1eb8645d7849d0, type: 3}
+  deathSound: {fileID: 8300000, guid: a58b4ce6e1f949299482508e72b85f6f, type: 3}
   isBoxModeOn: 0
   isGameEnd: 0
   onTheDoor: 0
