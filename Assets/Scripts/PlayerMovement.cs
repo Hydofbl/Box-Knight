@@ -59,6 +59,7 @@ public class PlayerMovement : MonoBehaviour
     private float bodyBottom;
     private float bodyPopTime = 1f;
     const float BodyPopDuration = 0.18f;
+    const int PlayerSortingOrder = 6; // merdiven (2) ve ipucu yazılarının (5) önünde
 
     void Start ()
     {
@@ -80,6 +81,7 @@ public class PlayerMovement : MonoBehaviour
             points[i].transform.SetParent(pointsParent.transform, true);
             SpriteRenderer dot = points[i].GetComponent<SpriteRenderer>();
             dot.sprite = Dust.PixelSprite;
+            dot.sortingOrder = PlayerSortingOrder;
             dot.color = new Color(dot.color.r, dot.color.g, dot.color.b, Mathf.Lerp(1f, 0.35f, k));
         }
 
@@ -88,6 +90,7 @@ public class PlayerMovement : MonoBehaviour
         body = playerManager.Body.transform;
         bodyAnimator = body.GetComponent<Animator>();
         bodyRenderer = body.GetComponent<SpriteRenderer>();
+        bodyRenderer.sortingOrder = PlayerSortingOrder;
         bodyBasePos = body.localPosition;
         bodyBottom = bodyRenderer.sprite.bounds.min.y;
     }
@@ -103,7 +106,7 @@ public class PlayerMovement : MonoBehaviour
         sr.color = src.color;
         sr.sharedMaterial = src.sharedMaterial;
         sr.sortingLayerID = src.sortingLayerID;
-        sr.sortingOrder = src.sortingOrder;
+        sr.sortingOrder = PlayerSortingOrder;
         src.enabled = false;
         boxBottom = src.sprite.bounds.min.y;
         boxBase = new Vector2(1f / src.transform.localScale.x, 1f / src.transform.localScale.y);
