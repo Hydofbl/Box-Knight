@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,7 +11,7 @@ public class LevelBanner : MonoBehaviour
 
     public static void Show()
     {
-        string name = Regex.Replace(SceneManager.GetActiveScene().name, @"(\D)(\d)", "$1 $2");
+        string name = Progress.DisplayName(SceneManager.GetActiveScene().buildIndex);
 
         GameObject root = new GameObject("LevelBanner");
         Canvas canvas = root.AddComponent<Canvas>();

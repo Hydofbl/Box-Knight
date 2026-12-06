@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class MainMenu : MonoBehaviour
@@ -19,23 +18,34 @@ public class MainMenu : MonoBehaviour
 #endif
     }
 
+    // İlk oyunda doğrudan Tutorial; ilerleme varsa sıradaki bölüm seçili bölüm seçimi
     public void PlayGame()
     {
         // Sahne değişince kesilmesin diye kalıcı kaynaktan çal
         MusicPlayer.PlayUi(clickSound);
-        SceneFader.Load(SceneManager.GetActiveScene().buildIndex + 1);
+        if (Progress.AnyCompleted)
+            LevelSelect.Open(MenuSprite, ReturnFocus());
+        else
+            SceneFader.Load(Progress.FirstLevel);
     }
 
     public void OpenSettings()
     {
         MusicPlayer.PlayUi(clickSound);
-        // Ayarlar kapanınca odak tıklanan butona döner (klavye ile devam edilebilsin)
+        SettingsMenu.Open(MenuSprite, ReturnFocus());
+    }
+
+    Sprite MenuSprite => quitButton.GetComponent<Image>().sprite;
+
+    // Açılan panel kapanınca odak tıklanan butona döner (klavye ile devam edilebilsin)
+    static System.Action ReturnFocus()
+    {
         GameObject from = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
-        SettingsMenu.Open(quitButton.GetComponent<Image>().sprite, () =>
+        return () =>
         {
             if (from && EventSystem.current)
                 EventSystem.current.SetSelectedGameObject(from);
-        });
+        };
     }
 
     public void QuitGame()

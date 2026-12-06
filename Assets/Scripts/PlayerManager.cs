@@ -18,6 +18,9 @@ public class PlayerManager : MonoBehaviour
     // Ölürken ya da kapıdan çıkarken oyuncu girdisi ve hareketi durur
     public bool Frozen => isDead || isExiting;
 
+    // Bu denemenin süresi: gerçek zaman (nişandaki ağır çekim de sayılır), duraklatma sayılmaz. Ölünce sahne baştan yüklenir.
+    float runTime;
+
     public GameObject Box => box;
     public GameObject Body => body;
 
@@ -40,6 +43,7 @@ public class PlayerManager : MonoBehaviour
     {
         if (Frozen || PauseMenu.IsPaused)
             return;
+        runTime += Time.unscaledDeltaTime;
 
         if (Input.GetKeyDown(KeyCode.Space) && !playerMovement.onAir)
         {
@@ -144,6 +148,7 @@ public class PlayerManager : MonoBehaviour
     IEnumerator ExitLevel()
     {
         isExiting = true;
+        Progress.Complete(SceneManager.GetActiveScene().buildIndex, runTime);
         gameManager.doorText.SetActive(false);
         Time.timeScale = 1f;
         Time.fixedDeltaTime = 0.02f;
