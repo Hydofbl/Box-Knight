@@ -216,7 +216,7 @@ public static class LevelBuilder
         return null;
     }
 
-    static GameObject Place(GameObject prefab, Transform parent, Vector3 position)
+    internal static GameObject Place(GameObject prefab, Transform parent, Vector3 position)
     {
         GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
         go.transform.position = position;
@@ -368,7 +368,7 @@ public static class LevelBuilder
     }
 
     // Tutorial'daki ipucu yazılarıyla aynı ayarlar
-    static void CreateHint(Transform parent, char key, string text, Vector3 position)
+    internal static GameObject CreateHint(Transform parent, char key, string text, Vector3 position)
     {
         GameObject go = new GameObject($"Hint_{key}");
         go.transform.SetParent(parent, false);
@@ -382,9 +382,10 @@ public static class LevelBuilder
         tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.rectTransform.sizeDelta = new Vector2(2f, 0.4f);
         tmp.sortingOrder = 5;
+        return go;
     }
 
-    static GameObject CrackedBlockPrefab()
+    internal static GameObject CrackedBlockPrefab()
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CrackedPrefabPath);
         if (prefab)
@@ -405,7 +406,7 @@ public static class LevelBuilder
         return prefab;
     }
 
-    static GameObject SpikesPrefab()
+    internal static GameObject SpikesPrefab()
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SpikesPrefabPath);
         if (prefab)
