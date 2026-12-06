@@ -26,6 +26,10 @@ public static class LevelBuilder
     const string KeyPrefabPath = "Assets/Prefabs/Key.prefab";
     const string ChortPrefabPath = "Assets/Prefabs/Chort.prefab";
     const string SwampyPrefabPath = "Assets/Prefabs/Swampy.prefab";
+    const string PlatformPrefabPath = "Assets/Prefabs/MovingPlatform.prefab";
+    const string PlatformSpritePath = "Assets/2D Assets/spr_platform.png";
+    const string RailDotSpritePath = "Assets/2D Assets/spr_platform_rail.png";
+    const string RailAnchorSpritePath = "Assets/2D Assets/spr_platform_anchor.png";
 
     const float Cell = 0.16f;
     const int MarginX = 14, MarginY = 9; // harita dışı kaya dolgu; kamera boşluk görmesin
@@ -135,6 +139,7 @@ public static class LevelBuilder
         GameObject chortPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ChortPrefabPath);
         GameObject swampyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SwampyPrefabPath);
         int keys = 0, players = 0, doors = 0;
+        BuildPlatforms(level, name, mapRoot.transform);
 
         for (int r = 0; r < level.Height; r++)
         {
@@ -145,7 +150,7 @@ public static class LevelBuilder
                 float bottom = center.y - Cell * 0.5f;
                 switch (ch)
                 {
-                    case '#': case ' ': case '.': case 'H':
+                    case '#': case ' ': case '.': case 'H': case '=': case '~':
                         break;
                     case 'X': case '%':
                         Place(cracked, mapRoot.transform, center);
@@ -226,7 +231,7 @@ public static class LevelBuilder
     // Önceki kurulumdan (ya da şablondan) kalan yerleştirilmiş nesneleri temizler
     static void ClearPlacedObjects(Scene scene)
     {
-        string[] placed = { KeyPrefabPath, ChortPrefabPath, SwampyPrefabPath, CrackedPrefabPath, SpikesPrefabPath };
+        string[] placed = { KeyPrefabPath, ChortPrefabPath, SwampyPrefabPath, CrackedPrefabPath, SpikesPrefabPath, PlatformPrefabPath };
         List<GameObject> doomed = new List<GameObject>();
         foreach (GameObject root in scene.GetRootGameObjects())
         {
@@ -423,6 +428,118 @@ public static class LevelBuilder
         trigger.offset = new Vector2(0f, -0.04f);
         go.AddComponent<Spikes>();
         prefab = PrefabUtility.SaveAsPrefabAsset(go, SpikesPrefabPath);
+        Object.DestroyImmediate(go);
+        return prefab;
+    }
+
+    // ---------- hareketli platform ----------
+
+    // '=' dizisi platformun başlangıcı, aynı uzunluktaki '~' dizisi yolun öbür ucu:
+    // aynı satırdaysa yatay, aynı sütunlardaysa dikey gider. Platformun üstü hücrenin üstüyle hizalıdır.
+    static void BuildPlatforms(LevelText level, string name, Transform parent)
+    {
+        List<RectInt> starts = Runs(level, '='), ends = Runs(level, '~');
+        if (starts.Count == 0)
+            return;
+        GameObject prefab = PlatformPrefab();
+        foreach (RectInt s in starts)
+        {
+            RectInt best = default;
+            float bestDistance = float.MaxValue;
+            foreach (RectInt e in ends)
+            {
+                if (e.width != s.width || (e.y != s.y && e.x != s.x) || !PathClear(level, s, e))
+                    continue;
+                float d = Vector2Int.Distance(e.position, s.position);
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = e;
+                }
+            }
+            if (bestDistance == float.MaxValue)
+            {
+                Debug.LogWarning($"LevelBuilder: {name} satır {s.y + 1}: '=' platformunun aynı satırda ya da sütunda {s.width} uzunlukta '~' ucu yok.");
+                continue;
+            }
+            ends.Remove(best);
+
+            Vector2 from = PlatformCenter(level, s), to = PlatformCenter(level, best);
+            GameObject go = Place(prefab, parent, from);
+            Vector2 size = new Vector2(s.width * Cell, PlatformHeight);
+            SerializedObject sr = new SerializedObject(go.GetComponent<SpriteRenderer>());
+            sr.FindProperty("m_Size").vector2Value = size;
+            sr.ApplyModifiedPropertiesWithoutUndo();
+            SerializedObject box = new SerializedObject(go.GetComponent<BoxCollider2D>());
+            box.FindProperty("m_Size").vector2Value = size;
+            box.ApplyModifiedPropertiesWithoutUndo();
+            SerializedObject mp = new SerializedObject(go.GetComponent<MovingPlatform>());
+            mp.FindProperty("start").vector2Value = from;
+            mp.FindProperty("end").vector2Value = to;
+            mp.ApplyModifiedPropertiesWithoutUndo();
+        }
+        foreach (RectInt e in ends)
+            Debug.LogWarning($"LevelBuilder: {name} satır {e.y + 1}: eşi olmayan '~' dizisi.");
+    }
+
+    // Platformun süpürdüğü hücrelerde kaya olmamalı; aynı satırdaki başka bir platformun ucuyla karışmaz
+    static bool PathClear(LevelText level, RectInt a, RectInt b)
+    {
+        for (int r = Mathf.Min(a.y, b.y); r <= Mathf.Max(a.y, b.y); r++)
+            for (int c = Mathf.Min(a.x, b.x); c < Mathf.Max(a.x, b.x) + a.width; c++)
+                if (level.Solid(c, r))
+                    return false;
+        return true;
+    }
+
+    const float PlatformHeight = 0.08f; // 8 piksel; hücrenin üst yarısı
+
+    static Vector2 PlatformCenter(LevelText level, RectInt run)
+    {
+        Vector3 first = CellCenter(level, run.x, run.y), last = CellCenter(level, run.x + run.width - 1, run.y);
+        return new Vector2((first.x + last.x) * 0.5f, first.y + Cell * 0.5f - PlatformHeight * 0.5f);
+    }
+
+    // Satır satır yan yana aynı karakter dizileri: x sütun, y satır, width uzunluk
+    static List<RectInt> Runs(LevelText level, char ch)
+    {
+        List<RectInt> runs = new List<RectInt>();
+        for (int r = 0; r < level.Height; r++)
+            for (int c = 0; c < level.Width; c++)
+            {
+                if (level.At(c, r) != ch)
+                    continue;
+                int c0 = c;
+                while (level.At(c + 1, r) == ch)
+                    c++;
+                runs.Add(new RectInt(c0, r, c - c0 + 1, 1));
+            }
+        return runs;
+    }
+
+    internal static GameObject PlatformPrefab()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlatformPrefabPath);
+        if (prefab)
+            return prefab;
+
+        GameObject go = new GameObject("MovingPlatform");
+        go.layer = LayerMask.NameToLayer("Ground"); // zemin sayılsın: üstünde yürünür, kutu iner, düşman döner
+        Vector2 size = new Vector2(3 * Cell, PlatformHeight);
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlatformSpritePath);
+        sr.drawMode = SpriteDrawMode.Tiled; // uçlardaki demir bantlar sabit, tahta ortası döşenir
+        sr.size = size;
+        sr.sortingOrder = 3;
+        Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        go.AddComponent<BoxCollider2D>().size = size;
+        MovingPlatform platform = go.AddComponent<MovingPlatform>();
+        SerializedObject so = new SerializedObject(platform);
+        so.FindProperty("railDot").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(RailDotSpritePath);
+        so.FindProperty("railAnchor").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(RailAnchorSpritePath);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        prefab = PrefabUtility.SaveAsPrefabAsset(go, PlatformPrefabPath);
         Object.DestroyImmediate(go);
         return prefab;
     }

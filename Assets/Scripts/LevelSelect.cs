@@ -5,16 +5,16 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Bölüm seçimi: 3 sütunlu karo ızgarası. Açık bölümler seçilir, kilitliler sönük durur.
+// Bölüm seçimi: 4 sütunlu karo ızgarası (8 bölüme kadar iki satır, Back ekranda kalır). Açık bölümler seçilir, kilitliler sönük durur.
 // Sıradaki bölüm seçili açılır; Enter ile kalınan yerden devam edilir.
 public class LevelSelect : MonoBehaviour
 {
     static LevelSelect current;
     public static bool IsOpen => current;
 
-    const int Columns = 3;
-    static readonly Vector2 TileSize = new Vector2(440f, 220f);
-    static readonly Vector2 TileGap = new Vector2(40f, 40f);
+    const int Columns = 4;
+    static readonly Vector2 TileSize = new Vector2(400f, 220f);
+    static readonly Vector2 TileGap = new Vector2(32f, 40f);
     static readonly Color LockedColor = new Color(0.2f, 0.17f, 0.24f, 0.9f);
     static readonly Color MutedText = new Color(1f, 1f, 1f, 0.45f);
 
