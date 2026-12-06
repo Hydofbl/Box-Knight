@@ -101,10 +101,13 @@ public class PlayerManager : MonoBehaviour
             Kill();
     }
 
-    public void Kill()
+    // cause: ölüm sesinin üstüne çalan sebep sesi (diken vb.)
+    public void Kill(AudioClip cause = null)
     {
-        if (!Frozen)
-            StartCoroutine(Die());
+        if (Frozen)
+            return;
+        MusicPlayer.PlaySfx(cause);
+        StartCoroutine(Die());
     }
 
     // Taşa yaslanmışken fırlatılırsa temas sürdüğü için Enter gelmez; Stay de bakar

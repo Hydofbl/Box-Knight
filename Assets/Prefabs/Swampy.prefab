@@ -126,6 +126,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8
   bodyCollider: {fileID: 1774353051985841920}
+  swampy: 1
 --- !u!61 &1774353051985841920
 BoxCollider2D:
   m_ObjectHideFlags: 0

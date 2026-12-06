@@ -28,6 +28,7 @@ public class GameManager : MonoBehaviour
         gateScale = openGate.transform.localScale;
         Refresh();
         gameObject.AddComponent<PauseMenu>().Init(buttonSprite);
+        MusicPlayer.SetAmbience(SfxBank.I.caveAmbience);
         LevelBanner.Show();
     }
 

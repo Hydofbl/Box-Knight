@@ -9,6 +9,8 @@ public class SfxBank : ScriptableObject
     public AudioClip boxIn, boxOut, stoneBump;
     public AudioClip uiMove, uiConfirm, uiBack;
     public AudioClip[] land, steps, ladder;
+    public AudioClip spikeHit, caveAmbience;
+    public AudioClip[] chortSteps, chortCalls, swampySteps, swampyCalls;
 
     static SfxBank instance;
     public static SfxBank I => instance ? instance : instance = Resources.Load<SfxBank>("SfxBank") ?? CreateInstance<SfxBank>();

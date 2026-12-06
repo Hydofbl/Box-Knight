@@ -31,3 +31,21 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 37160d9fe0f4405cb9b0fce58c6ca32e, type: 3}
   - {fileID: 8300000, guid: 15ce9f2b33b74b3980dc41f53d8b3d70, type: 3}
   - {fileID: 8300000, guid: efc10bedabf845b280427d45172d054b, type: 3}
+  spikeHit: {fileID: 8300000, guid: f1846b55cac54b959822ec0e270ccd92, type: 3}
+  caveAmbience: {fileID: 8300000, guid: fe1c28c9b6ef47ae9e0e56f6569e0797, type: 3}
+  chortSteps:
+  - {fileID: 8300000, guid: 5d7bb3038f774e7ca1504bcfb764c559, type: 3}
+  - {fileID: 8300000, guid: f65637e0e337405eb99d0f46ea567fad, type: 3}
+  - {fileID: 8300000, guid: f097679ae7ed483382fa99cfef58948a, type: 3}
+  chortCalls:
+  - {fileID: 8300000, guid: 96bd40f729d6451d83a260cbfb6ae9aa, type: 3}
+  - {fileID: 8300000, guid: fce9d5dcc97d4855a84bbf7d5b4cf5c4, type: 3}
+  - {fileID: 8300000, guid: 1b44d7ae3c0e42ffa03b61a59a833aa4, type: 3}
+  swampySteps:
+  - {fileID: 8300000, guid: bac3f2b2c7c8413b9a944abf3d5241e3, type: 3}
+  - {fileID: 8300000, guid: 933a3ad321a34099b5f3f11b8a717f75, type: 3}
+  - {fileID: 8300000, guid: 4f3d46220b3c4193b5584ebbbd425b70, type: 3}
+  swampyCalls:
+  - {fileID: 8300000, guid: 7ce23eae9394433ab230e5bd4e704338, type: 3}
+  - {fileID: 8300000, guid: e0263969d43e491fa390f5c9caea60ee, type: 3}
+  - {fileID: 8300000, guid: 6854c0a83721425d88932d4b22157c52, type: 3}

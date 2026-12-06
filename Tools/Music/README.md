@@ -17,9 +17,10 @@ yalnız değişen dosyaları `Assets/Audios` içine kopyala; .meta'ları koru (G
 
 - `python gen_sfx.py <çıkış>` – sentez: `sfx_key_pickup`, `sfx_death`, `sfx_level_complete` (Re tonuna akortlu).
 - `python gen_sfx_hybrid.py <AudioSources klasörü> <çıkış>` – kayıt + sentez: kutu gir/çık, iniş, adım, merdiven,
-  taşa çarpma, taş kırılması, arayüz. Kayıt vuruşu ve malzemeyi verir; sentez katmanı aynı kayıtla uyarılan,
+  taşa çarpma, taş kırılması, arayüz, düşman adım ve sesleri (Chort, Swampy), diken, mağara ortamı döngüsü (`amb_cave_loop`, 24 sn). Kayıt vuruşu ve malzemeyi verir; sentez katmanı aynı kayıtla uyarılan,
   Re minöre akortlu rezonatörlerdir. `<çıkış>/plain/` aynı kayıtların yalnız temizlenmiş halidir (karşılaştırma için).
-  Kaynak klasör depoda değil: Kenney Impact/RPG/Interface/UI Audio (CC0) ve Sonniss GDC 2026 (Kopeikin, Designed Ice).
+  Kaynak klasör depoda değil: Kenney Impact/RPG/Interface/UI/Sci-Fi Audio (CC0) ve Sonniss GDC 2026 (Kopeikin Designed Ice,
+  ESM Halloween, SoundBits Vox Bestiae, InMotionAudio Chimney Wind, 344 Audio Elemental Palette).
 
 Oyun içi küçük sesler `Assets/Resources/SfxBank.asset` üzerinden çalınır. Karma sesler ve taş kırılması Unity'de
 **normalize kapalı** içe aktarılır: seviye, en yüksek 50 ms penceresine göre betikte ayarlanır ve oyundaki önem

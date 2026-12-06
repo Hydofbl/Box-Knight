@@ -8,6 +8,8 @@ public class MusicPlayer : MonoBehaviour
     const float OpenCutoff = 22000f, SlowMoCutoff = 900f, SlowMoPitch = 0.9f;
 
     static AudioSource music, sfx;
+    static AudioSource ambience; // bölümlerde mağara ortamı; ölümde ve bölüm geçişinde kesilmez
+    static AudioClip wantedAmbience;
     static AudioSource[] voices; // perdesi oynayan sesler için; PlayOneShot kaynağın perdesini paylaşır
     static int nextVoice;
     static GameObject lastSelected;
@@ -35,6 +37,12 @@ public class MusicPlayer : MonoBehaviour
             GameObject sfxGo = new GameObject("PersistentSfx");
             DontDestroyOnLoad(sfxGo);
             sfx = sfxGo.AddComponent<AudioSource>();
+            GameObject ambGo = new GameObject("PersistentAmbience");
+            DontDestroyOnLoad(ambGo);
+            ambience = ambGo.AddComponent<AudioSource>();
+            ambience.loop = true;
+            ambience.volume = 0f;
+
             voices = new AudioSource[6];
             for (int i = 0; i < voices.Length; i++)
                 voices[i] = sfxGo.AddComponent<AudioSource>();
@@ -42,6 +50,7 @@ public class MusicPlayer : MonoBehaviour
         local.Stop();
         local.enabled = false;
         slowMo = false;
+        wantedAmbience = null; // bölümse GameManager.Start yeniden ister; menüde ve Credits'te susar
     }
 
     void Update()
@@ -52,6 +61,7 @@ public class MusicPlayer : MonoBehaviour
         music.pitch = Mathf.Lerp(music.pitch, basePitch * (slowMo ? SlowMoPitch : 1f), k);
         music.volume = baseVolume * GameSettings.Music;
         sfx.volume = GameSettings.Sfx;
+        UpdateAmbience();
         NavigationTick();
     }
 
@@ -64,6 +74,28 @@ public class MusicPlayer : MonoBehaviour
         if (selected && lastSelected && !Input.GetMouseButton(0) && Time.frameCount - uiSoundFrame > 2)
             PlayUi(SfxBank.I.uiMove);
         lastSelected = selected;
+    }
+
+    public static void SetAmbience(AudioClip clip)
+    {
+        wantedAmbience = clip;
+    }
+
+    // Değişen ortam önce kısılır, sonra yenisi açılır; aynı klip çalıyorsa baştan başlamaz
+    static void UpdateAmbience()
+    {
+        float target = 0f;
+        if (wantedAmbience && ambience.clip == wantedAmbience)
+            target = GameSettings.Sfx;
+        else if (ambience.volume < 0.01f)
+        {
+            ambience.clip = wantedAmbience;
+            if (wantedAmbience)
+                ambience.Play();
+            else
+                ambience.Stop();
+        }
+        ambience.volume = Mathf.MoveTowards(ambience.volume, target, Time.unscaledDeltaTime / 1.5f);
     }
 
     public static void SetSlowMo(bool on)

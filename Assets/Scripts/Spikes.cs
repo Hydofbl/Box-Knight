@@ -17,7 +17,7 @@ public class Spikes : MonoBehaviour
     {
         Rigidbody2D body = other.attachedRigidbody;
         if (body && body.TryGetComponent(out PlayerManager player) && !player.isBoxModeOn)
-            player.Kill();
+            player.Kill(SfxBank.I.spikeHit);
     }
 
     // Verilen noktanın bulunduğu karoda diken var mı (karo 0.16 birim)

@@ -8,10 +8,12 @@ public class EnemyMovement : MonoBehaviour
     public Transform groundCheckPos;
     public LayerMask groundLayer;
     public Collider2D bodyCollider;
+    [SerializeField] private bool swampy; // ses seti: Chort (iblis) ya da Swampy (bataklık yaratığı)
 
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        gameObject.AddComponent<EnemyAudio>().Init(swampy);
     }
 
     void Update()
