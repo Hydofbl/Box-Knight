@@ -8,7 +8,7 @@ public class MusicPlayer : MonoBehaviour
 
     static AudioSource music, sfx;
     static AudioLowPassFilter lowPass;
-    static float basePitch;
+    static float basePitch, baseVolume;
     static bool slowMo;
 
     void Awake()
@@ -20,7 +20,7 @@ public class MusicPlayer : MonoBehaviour
             DontDestroyOnLoad(go);
             music = go.AddComponent<AudioSource>();
             music.clip = local.clip;
-            music.volume = local.volume;
+            music.volume = (baseVolume = local.volume) * GameSettings.Music;
             music.pitch = basePitch = local.pitch;
             music.loop = true;
             music.Play();
@@ -42,6 +42,8 @@ public class MusicPlayer : MonoBehaviour
         float targetCutoff = slowMo ? SlowMoCutoff : OpenCutoff;
         lowPass.cutoffFrequency = Mathf.Exp(Mathf.Lerp(Mathf.Log(lowPass.cutoffFrequency), Mathf.Log(targetCutoff), k));
         music.pitch = Mathf.Lerp(music.pitch, basePitch * (slowMo ? SlowMoPitch : 1f), k);
+        music.volume = baseVolume * GameSettings.Music;
+        sfx.volume = GameSettings.Sfx;
     }
 
     public static void SetSlowMo(bool on)

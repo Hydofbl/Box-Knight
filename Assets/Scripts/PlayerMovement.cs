@@ -7,6 +7,7 @@ public class PlayerMovement : MonoBehaviour
 
     // Launcher
     private AudioSource audioSource;
+    private float jumpVolume;
     [SerializeField] private float launchForce = 1f;
     [SerializeField] private float launchForceLimit = 5f;
     [SerializeField] private float timeSlowAmount = 0.3f;
@@ -64,6 +65,7 @@ public class PlayerMovement : MonoBehaviour
     void Start ()
     {
         audioSource = GetComponent<AudioSource>();
+        jumpVolume = audioSource.volume;
         playerManager = GetComponent<PlayerManager>();
         rb = GetComponent<Rigidbody2D>();
         movable = true;
@@ -290,6 +292,7 @@ public class PlayerMovement : MonoBehaviour
 
     void Shooting()
     {
+        audioSource.volume = jumpVolume * GameSettings.Sfx;
         audioSource.Play();
         rb.linearVelocity = LaunchVelocity();
         squash = new Vector2(0.75f, 1.3f);
