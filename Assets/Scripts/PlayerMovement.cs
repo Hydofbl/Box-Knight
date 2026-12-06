@@ -26,6 +26,8 @@ public class PlayerMovement : MonoBehaviour
     private float groundCheckDistance = 0.05f;
     [SerializeField]
     LayerMask groundLayer; //
+    private Vector2 groundCheckOffset; // dik duruştaki konumu; dönüşten bağımsız
+    private float stuckTime;
 
     // Movement
     [SerializeField]
@@ -72,6 +74,7 @@ public class PlayerMovement : MonoBehaviour
         jumpVolume = audioSource.volume;
         playerManager = GetComponent<PlayerManager>();
         rb = GetComponent<Rigidbody2D>();
+        groundCheckOffset = groundChecker.transform.position - transform.position;
         movable = true;
         onAir = false;
         facingRight = true;
@@ -256,13 +259,29 @@ public class PlayerMovement : MonoBehaviour
         if (playerManager.isBoxModeOn)
         {
             bool wasOnAir = onAir;
-            onAir = !Physics2D.OverlapBox(groundChecker.transform.position, new Vector2(0.03f, groundCheckDistance), 0, groundLayer);
+            // Kontrol noktası kutuyla dönmez; eğik duran kutu da yeri görür
+            onAir = !Physics2D.OverlapBox((Vector2)transform.position + groundCheckOffset, new Vector2(0.03f, groundCheckDistance), 0, groundLayer);
+
+            // Köşeye ya da kenara sıkışıp duran kutu: zemine değiyor ve hareketsizse yerde sayılır
+            if (onAir && rb.linearVelocity.sqrMagnitude < 0.01f && rb.IsTouchingLayers(groundLayer))
+            {
+                stuckTime += Time.fixedDeltaTime;
+                onAir = stuckTime < 0.1f;
+            }
+            else
+            {
+                stuckTime = 0f;
+            }
 
             if (onAir)
             {
                 airSpeed = rb.linearVelocity.magnitude;
-                float angle = Mathf.Atan2(rb.linearVelocity.y, rb.linearVelocity.x) * Mathf.Rad2Deg;
-                transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+                // Çok yavaşken yön gürültülüdür; kutu yerinde fırıl fırıl dönmesin
+                if (rb.linearVelocity.sqrMagnitude > 0.04f)
+                {
+                    float angle = Mathf.Atan2(rb.linearVelocity.y, rb.linearVelocity.x) * Mathf.Rad2Deg;
+                    transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+                }
             }
             else if (wasOnAir)
             {

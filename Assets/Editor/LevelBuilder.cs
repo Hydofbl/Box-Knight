@@ -21,6 +21,8 @@ public static class LevelBuilder
     const string CrackedPrefabPath = "Assets/Prefabs/CrackedBlock.prefab";
     const string CrackedSpritePath = "Assets/2D Assets/spr_cracked_block.png";
     const string BreakSoundPath = "Assets/Audios/sfx_stone_break.wav";
+    const string SpikesPrefabPath = "Assets/Prefabs/Spikes.prefab";
+    const string SpikesSpritePath = "Assets/ThirdParty/Cave Platformer Tileset/Individual PNG files/Tileset/object_misc/objects_misc_15.png";
     const string KeyPrefabPath = "Assets/Prefabs/Key.prefab";
     const string ChortPrefabPath = "Assets/Prefabs/Chort.prefab";
     const string SwampyPrefabPath = "Assets/Prefabs/Swampy.prefab";
@@ -28,8 +30,14 @@ public static class LevelBuilder
     const float Cell = 0.16f;
     const int MarginX = 14, MarginY = 9; // harita dışı kaya dolgu; kamera boşluk görmesin
 
+    // Yalnız metni sahnesinden yeni olanları (ya da sahnesi olmayanları) kurar; diğer sahneler dokunulmadan kalır
     [MenuItem("Tools/Box Knight/Build Levels From Text")]
-    static void BuildAll()
+    static void BuildChanged() => BuildLevels(false);
+
+    [MenuItem("Tools/Box Knight/Rebuild All Levels From Text")]
+    static void BuildAll() => BuildLevels(true);
+
+    static void BuildLevels(bool force)
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
@@ -39,8 +47,19 @@ public static class LevelBuilder
             Debug.LogWarning($"LevelBuilder: {LevelsFolder} içinde .txt yok.");
             return;
         }
+        int built = 0;
         foreach (string file in files)
-            Build(file.Replace('\\', '/'));
+        {
+            string txt = file.Replace('\\', '/');
+            string scene = $"Assets/Scenes/{Path.GetFileNameWithoutExtension(txt)}.unity";
+            if (force || !File.Exists(scene) || File.GetLastWriteTimeUtc(txt) > File.GetLastWriteTimeUtc(scene))
+            {
+                Build(txt);
+                built++;
+            }
+        }
+        if (built == 0)
+            Debug.Log("LevelBuilder: değişen bölüm yok. Hepsini yeniden kurmak için Rebuild All Levels From Text.");
     }
 
     // ---------- metin ----------
@@ -111,6 +130,7 @@ public static class LevelBuilder
         BuildBackground(level, mapRoot.transform.Find("Background"));
 
         GameObject cracked = CrackedBlockPrefab();
+        GameObject spikes = SpikesPrefab();
         GameObject keyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KeyPrefabPath);
         GameObject chortPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ChortPrefabPath);
         GameObject swampyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SwampyPrefabPath);
@@ -129,6 +149,12 @@ public static class LevelBuilder
                         break;
                     case 'X': case '%':
                         Place(cracked, mapRoot.transform, center);
+                        break;
+                    case '^':
+                        Place(spikes, mapRoot.transform, center);
+                        break;
+                    case 'v':
+                        Place(spikes, mapRoot.transform, center).transform.rotation = Quaternion.Euler(0f, 0f, 180f);
                         break;
                     case 'P':
                         player.transform.position = new Vector3(center.x, bottom + 0.12f, 0f);
@@ -190,16 +216,17 @@ public static class LevelBuilder
         return null;
     }
 
-    static void Place(GameObject prefab, Transform parent, Vector3 position)
+    static GameObject Place(GameObject prefab, Transform parent, Vector3 position)
     {
         GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
         go.transform.position = position;
+        return go;
     }
 
     // Önceki kurulumdan (ya da şablondan) kalan yerleştirilmiş nesneleri temizler
     static void ClearPlacedObjects(Scene scene)
     {
-        string[] placed = { KeyPrefabPath, ChortPrefabPath, SwampyPrefabPath, CrackedPrefabPath };
+        string[] placed = { KeyPrefabPath, ChortPrefabPath, SwampyPrefabPath, CrackedPrefabPath, SpikesPrefabPath };
         List<GameObject> doomed = new List<GameObject>();
         foreach (GameObject root in scene.GetRootGameObjects())
         {
@@ -374,6 +401,27 @@ public static class LevelBuilder
         so.FindProperty("breakSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(BreakSoundPath);
         so.ApplyModifiedPropertiesWithoutUndo();
         prefab = PrefabUtility.SaveAsPrefabAsset(go, CrackedPrefabPath);
+        Object.DestroyImmediate(go);
+        return prefab;
+    }
+
+    static GameObject SpikesPrefab()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SpikesPrefabPath);
+        if (prefab)
+            return prefab;
+
+        GameObject go = new GameObject("Spikes");
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpikesSpritePath);
+        sr.sortingOrder = 3;
+        // Yalnız alt kısım öldürür; uçlara sürtünmek affedilir
+        BoxCollider2D trigger = go.AddComponent<BoxCollider2D>();
+        trigger.isTrigger = true;
+        trigger.size = new Vector2(0.12f, 0.08f);
+        trigger.offset = new Vector2(0f, -0.04f);
+        go.AddComponent<Spikes>();
+        prefab = PrefabUtility.SaveAsPrefabAsset(go, SpikesPrefabPath);
         Object.DestroyImmediate(go);
         return prefab;
     }

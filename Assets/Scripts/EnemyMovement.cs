@@ -16,7 +16,9 @@ public class EnemyMovement : MonoBehaviour
 
     void Update()
     {
-        bool mustTurn = !Physics2D.OverlapCircle(groundCheckPos.position, 0.01f, groundLayer);
+        // Önünde zemin yoksa ya da diken varsa döner (yer kontrolü ayak hizasında; diken bir karo yukarıda)
+        bool mustTurn = !Physics2D.OverlapCircle(groundCheckPos.position, 0.01f, groundLayer)
+                        || Spikes.At((Vector2)groundCheckPos.position + Vector2.up * 0.08f);
         if (mustTurn || bodyCollider.IsTouchingLayers(groundLayer))
         {
             Flip();

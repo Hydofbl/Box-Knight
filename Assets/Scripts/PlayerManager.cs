@@ -92,10 +92,14 @@ public class PlayerManager : MonoBehaviour
         if (TryBreak(other))
             return;
 
-        if (!Frozen && other.gameObject.CompareTag("Enemy"))
-        {
+        if (other.gameObject.CompareTag("Enemy"))
+            Kill();
+    }
+
+    public void Kill()
+    {
+        if (!Frozen)
             StartCoroutine(Die());
-        }
     }
 
     // Taşa yaslanmışken fırlatılırsa temas sürdüğü için Enter gelmez; Stay de bakar
@@ -108,10 +112,16 @@ public class PlayerManager : MonoBehaviour
 
         // Yalnız çarpma yönündeki hız sayılır; taşa sürtünerek kaymak kırmaz
         Vector2 v = playerMovement.LastVelocity;
-        if (Mathf.Abs(Vector2.Dot(v, other.GetContact(0).normal)) >= BreakableBlock.BreakSpeed)
+        ContactPoint2D contact = other.GetContact(0);
+        float impact = Mathf.Abs(Vector2.Dot(v, contact.normal));
+        if (impact >= BreakableBlock.BreakSpeed)
         {
             block.Break(v);
             playerMovement.SetVelocity(v * 0.6f); // taşı kırıp hızının bir kısmıyla geçer
+        }
+        else if (impact >= BreakableBlock.BumpSpeed)
+        {
+            block.Bump(contact.point, v);
         }
         return true;
     }

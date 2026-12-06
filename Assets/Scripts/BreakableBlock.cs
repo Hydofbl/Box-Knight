@@ -7,7 +7,9 @@ using UnityEngine;
 public class BreakableBlock : MonoBehaviour
 {
     // Kutunun çarpma yönündeki hızı en az bu kadar olmalı (birim/sn; tam güçte atış 5)
-    public const float BreakSpeed = 3f;
+    public const float BreakSpeed = 2.2f;
+    // Bunun üstündeki ama kırmaya yetmeyen çarpmada taştan toz dökülür: "kırılabilir, daha sert vur"
+    public const float BumpSpeed = 0.8f;
     const float CellSize = 0.16f;
     const float CascadeDelay = 0.04f;
 
@@ -15,6 +17,7 @@ public class BreakableBlock : MonoBehaviour
 
     static readonly List<BreakableBlock> all = new List<BreakableBlock>();
     bool broken;
+    float lastBump = -1f;
 
     void OnEnable() => all.Add(this);
     void OnDisable() => all.Remove(this);
@@ -44,6 +47,14 @@ public class BreakableBlock : MonoBehaviour
                 }
             }
         }
+    }
+
+    public void Bump(Vector2 at, Vector2 push)
+    {
+        if (broken || Time.time - lastBump < 0.25f)
+            return;
+        lastBump = Time.time;
+        Dust.Chunks(at, push * 0.3f, 3);
     }
 
     IEnumerator Shatter(float delay, Vector2 push)
