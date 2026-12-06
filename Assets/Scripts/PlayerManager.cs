@@ -13,6 +13,10 @@ public class PlayerManager : MonoBehaviour
     public bool isBoxModeOn;
     public bool onTheDoor;
     public bool isDead;
+    public bool isExiting;
+
+    // Ölürken ya da kapıdan çıkarken oyuncu girdisi ve hareketi durur
+    public bool Frozen => isDead || isExiting;
 
     public GameObject Box => box;
     public GameObject Body => body;
@@ -34,7 +38,7 @@ public class PlayerManager : MonoBehaviour
 
     void Update()
     {
-        if (isDead || PauseMenu.IsPaused)
+        if (Frozen || PauseMenu.IsPaused)
             return;
 
         if (Input.GetKeyDown(KeyCode.Space) && !playerMovement.onAir)
@@ -50,7 +54,8 @@ public class PlayerManager : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.E) && gameManager.isGateOpen && onTheDoor)
         {
-            SceneFader.Load(SceneManager.GetActiveScene().buildIndex + 1);
+            StartCoroutine(ExitLevel());
+            return;
         }
 
         if (onTheDoor && !gameManager.doorText.activeInHierarchy)
@@ -84,7 +89,7 @@ public class PlayerManager : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D other)
     {
-        if (!isDead && other.gameObject.CompareTag("Enemy"))
+        if (!Frozen && other.gameObject.CompareTag("Enemy"))
         {
             StartCoroutine(Die());
         }
@@ -101,6 +106,42 @@ public class PlayerManager : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(0.4f);
         SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    // Kapıya doğru küçülüp kaybolur, kısa bir müzik cümlesi çalar, sonra sonraki bölüm
+    IEnumerator ExitLevel()
+    {
+        isExiting = true;
+        gameManager.doorText.SetActive(false);
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = 0.02f;
+        MusicPlayer.SetSlowMo(false);
+        MusicPlayer.PlaySfx(gameManager.LevelCompleteSound);
+
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        rb.linearVelocity = Vector2.zero;
+        rb.simulated = false;
+
+        Bounds door = gameManager.DoorBounds;
+        Dust.Sparkle(door.center + Vector3.up * 0.06f);
+        Vector3 startPos = transform.position;
+        Vector3 startScale = transform.localScale;
+        Vector3 target = new Vector3(door.center.x, startPos.y, startPos.z);
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>();
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.45f)
+        {
+            float e = t * t * (3f - 2f * t);
+            transform.position = Vector3.Lerp(startPos, target, e);
+            transform.localScale = startScale * Mathf.Lerp(1f, 0.4f, e);
+            foreach (SpriteRenderer sr in renderers)
+                sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 1f - e);
+            yield return null;
+        }
+
+        for (int i = 0; i < 3; i++)
+            Dust.Sparkle(door.center + (Vector3)(Random.insideUnitCircle * 0.08f));
+        yield return new WaitForSeconds(0.3f);
+        SceneFader.Load(SceneManager.GetActiveScene().buildIndex + 1);
     }
 
     private void OnTriggerEnter2D(Collider2D other)

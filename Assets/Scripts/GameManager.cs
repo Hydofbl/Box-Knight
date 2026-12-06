@@ -10,9 +10,13 @@ public class GameManager : MonoBehaviour
     [SerializeField] private RectTransform keyIcon;
     [SerializeField] private Sprite buttonSprite;
     [SerializeField] private AudioClip gateOpenSound;
+    [SerializeField] private AudioClip levelCompleteSound;
 
     public int neededKey = 2;
     public bool isGateOpen;
+
+    public AudioClip LevelCompleteSound => levelCompleteSound;
+    public Bounds DoorBounds => openGate.GetComponentInChildren<SpriteRenderer>().bounds;
 
     static readonly Color DoneColor = new Color(1f, 0.82f, 0.35f, 1f);
     int totalKeys;

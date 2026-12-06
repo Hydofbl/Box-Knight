@@ -114,7 +114,7 @@ public class PlayerMovement : MonoBehaviour
 
 	void Update ()
     {
-        if (playerManager.isDead)
+        if (playerManager.Frozen)
             return;
 
         if (PauseMenu.IsPaused)
@@ -242,7 +242,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (playerManager.isDead)
+        if (playerManager.Frozen)
             return;
 
         if (playerManager.isBoxModeOn)

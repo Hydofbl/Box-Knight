@@ -29,4 +29,12 @@ rng = np.random.default_rng(7)
 noise = rng.standard_normal(len(t)); k = np.ones(8)/8; noise = np.convolve(noise,k,'same')
 nenv = np.exp(-t/0.012)
 save(out+'/sfx_death.wav', tri*env + 0.5*noise*nenv, -5)
+# Bölüm sonu: D5 F5 A5 D6 hızlı arpej, son nota çınlar (P ile C->D)
+notes = [(523.25, 0.00, 0.10), (622.25, 0.07, 0.10), (783.99, 0.14, 0.12), (1046.50, 0.21, 0.40)]
+x = np.zeros(int(sr*1.0))
+for f0, start, dec in notes:
+    n = note(f0, 0.8 - start, dec, harm=((1,1.0),(2,0.3),(3,0.1),(4,0.04)))
+    o = int(sr*start); x[o:o+len(n)] += n[:len(x)-o]
+x += 0.35*np.pad(note(261.63, 0.79, 0.35), (int(sr*0.21), 0))[:len(x)]  # alt oktav dolgu
+save(out+'/sfx_level_complete.wav', x, -6)
 print('ok')
