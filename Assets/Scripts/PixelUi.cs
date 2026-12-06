@@ -91,7 +91,9 @@ public static class PixelUi
     {
         GameObject go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
-        return go.AddComponent<T>();
+        // RectTransform zaten var; AddComponent onu ikinci kez ekleyemez ve null döner
+        T existing = go.GetComponent<T>();
+        return existing ? existing : go.AddComponent<T>();
     }
 
     public static void Stretch(RectTransform rt)
