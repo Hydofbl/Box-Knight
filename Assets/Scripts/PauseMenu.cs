@@ -31,7 +31,13 @@ public class PauseMenu : MonoBehaviour
     {
         // Ayarlar açıkken ESC önce ayarları kapatır
         if (Input.GetKeyDown(KeyCode.Escape) && !SettingsMenu.IsOpen && SettingsMenu.ClosedFrame != Time.frameCount)
+        {
+            if (IsPaused)
+                SfxBank.UiBack();
+            else
+                SfxBank.UiConfirm();
             SetPaused(!IsPaused);
+        }
     }
 
     void SetPaused(bool paused)

@@ -6,6 +6,9 @@ public class LadderMovement : MonoBehaviour
     [SerializeField] private float speed = 8f;
     private bool isLadder;
     private bool isClimbing;
+    public bool IsClimbing => isClimbing;
+    const float RungInterval = 0.18f;
+    private float rungTimer;
 
     private Rigidbody2D rb;
     private PlayerManager playerManager;
@@ -28,6 +31,21 @@ public class LadderMovement : MonoBehaviour
         if (playerManager.isBoxModeOn)
         {
             isClimbing = false;
+        }
+
+        // Tırmanırken basamak sesi; hareket başlar başlamaz ilk basamak çalar
+        if (isClimbing && !playerManager.Frozen && !PauseMenu.IsPaused && Mathf.Abs(rb.linearVelocity.y) > 0.1f)
+        {
+            rungTimer += Time.deltaTime;
+            if (rungTimer >= RungInterval)
+            {
+                rungTimer = 0f;
+                SfxBank.PlayVariant(SfxBank.I.ladder);
+            }
+        }
+        else
+        {
+            rungTimer = RungInterval;
         }
     }
 

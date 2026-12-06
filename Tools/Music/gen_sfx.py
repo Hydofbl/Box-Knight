@@ -37,16 +37,5 @@ for f0, start, dec in notes:
     o = int(sr*start); x[o:o+len(n)] += n[:len(x)-o]
 x += 0.35*np.pad(note(261.63, 0.79, 0.35), (int(sr*0.21), 0))[:len(x)]  # alt oktav dolgu
 save(out+'/sfx_level_complete.wav', x, -6)
-# Taş kırılması: alçak gümbürtü + boğuk çatırtı + dökülen küçük parçalar
-t = np.arange(int(sr*0.4))/sr
-f = 95*2**(-t/0.12)
-thump = np.sin(2*np.pi*np.cumsum(f)/sr)*np.minimum(t/0.002,1)*np.exp(-t/0.07)
-rng = np.random.default_rng(11)
-crunch = np.convolve(rng.standard_normal(len(t)), np.ones(5)/5, 'same')*np.exp(-t/0.05)
-x = 0.9*thump + 0.8*crunch
-for i, start in enumerate([0.03, 0.07, 0.10, 0.15, 0.21, 0.27]):
-    n = int(sr*0.012); o = int(sr*start)
-    click = np.diff(rng.standard_normal(n+1))*np.exp(-np.arange(n)/(sr*0.003))
-    x[o:o+n] += 0.35*(0.8**i)*click
-save(out+'/sfx_stone_break.wav', x, -5)
+# Taş kırılması ve oyun içi küçük sesler (kutu, iniş, adım, merdiven, arayüz) kayıt + sentezle gen_sfx_hybrid.py'de.
 print('ok')

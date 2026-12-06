@@ -71,6 +71,7 @@ public class PlayerManager : MonoBehaviour
 
     void InOut()
     {
+        MusicPlayer.PlaySfx(isBoxModeOn ? SfxBank.I.boxIn : SfxBank.I.boxOut, 1f, Random.Range(0.96f, 1.04f));
         if (isBoxModeOn)
         {
             box.SetActive(true);

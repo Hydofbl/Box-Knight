@@ -22,13 +22,13 @@ public class MainMenu : MonoBehaviour
     public void PlayGame()
     {
         // Sahne değişince kesilmesin diye kalıcı kaynaktan çal
-        MusicPlayer.PlaySfx(clickSound);
+        MusicPlayer.PlayUi(clickSound);
         SceneFader.Load(SceneManager.GetActiveScene().buildIndex + 1);
     }
 
     public void OpenSettings()
     {
-        MusicPlayer.PlaySfx(clickSound);
+        MusicPlayer.PlayUi(clickSound);
         // Ayarlar kapanınca odak tıklanan butona döner (klavye ile devam edilebilsin)
         GameObject from = EventSystem.current ? EventSystem.current.currentSelectedGameObject : null;
         SettingsMenu.Open(quitButton.GetComponent<Image>().sprite, () =>

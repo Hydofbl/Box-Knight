@@ -18,6 +18,7 @@ public class BreakableBlock : MonoBehaviour
     static readonly List<BreakableBlock> all = new List<BreakableBlock>();
     bool broken;
     float lastBump = -1f;
+    static float lastBumpSound = -1f; // iki taşa birden değince ses üst üste binmesin
 
     void OnEnable() => all.Add(this);
     void OnDisable() => all.Remove(this);
@@ -55,6 +56,11 @@ public class BreakableBlock : MonoBehaviour
             return;
         lastBump = Time.time;
         Dust.Chunks(at, push * 0.3f, 3);
+        if (Time.time - lastBumpSound > 0.1f)
+        {
+            lastBumpSound = Time.time;
+            MusicPlayer.PlaySfx(SfxBank.I.stoneBump, Mathf.Lerp(0.5f, 1f, push.magnitude / BreakSpeed), Random.Range(0.95f, 1.05f));
+        }
     }
 
     IEnumerator Shatter(float delay, Vector2 push)

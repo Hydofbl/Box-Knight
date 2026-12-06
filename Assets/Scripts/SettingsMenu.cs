@@ -41,6 +41,7 @@ public class SettingsMenu : MonoBehaviour
 
     void Close()
     {
+        SfxBank.UiBack();
         ClosedFrame = Time.frameCount; // aynı karedeki ESC duraklatmayı kapatmasın
         current = null;
         Destroy(gameObject);
@@ -72,7 +73,7 @@ public class SettingsMenu : MonoBehaviour
         items.Add(full);
 #endif
 
-        items.Add(PixelUi.MakeButton(root, "Back", new Vector2(0f, -280f), new Vector2(500f, 120f), sprite, Close));
+        items.Add(PixelUi.MakeButton(root, "Back", new Vector2(0f, -280f), new Vector2(500f, 120f), sprite, Close, confirmSound: false));
         PixelUi.ChainVertical(items.ToArray());
 
         if (EventSystem.current)
@@ -135,6 +136,8 @@ public class SettingsMenu : MonoBehaviour
         slider.onValueChanged.AddListener(v =>
         {
             onChange(v / 10f);
+            // Perde değerle yükselir; efekt kaydırıcısında yeni seviyeyi de duyurur
+            MusicPlayer.PlayUi(SfxBank.I.uiMove, 0.8f + 0.04f * v);
             valueText.text = $"{v * 10f:0}%";
         });
         return slider;

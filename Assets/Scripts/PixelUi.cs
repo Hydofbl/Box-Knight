@@ -56,7 +56,7 @@ public static class PixelUi
     }
 
     // Panel sprite'lı buton; pikseller oyun pikseliyle aynı boyda (6x)
-    public static Button MakeButton(Transform parent, string label, Vector2 pos, Vector2 size, Sprite sprite, UnityAction onClick)
+    public static Button MakeButton(Transform parent, string label, Vector2 pos, Vector2 size, Sprite sprite, UnityAction onClick, bool confirmSound = true)
     {
         Image image = NewChild<Image>(label + "Button", parent);
         image.sprite = sprite;
@@ -67,6 +67,8 @@ public static class PixelUi
 
         Button button = image.gameObject.AddComponent<Button>();
         button.colors = MenuColors(button.colors);
+        if (confirmSound)
+            button.onClick.AddListener(SfxBank.UiConfirm);
         if (onClick != null)
             button.onClick.AddListener(onClick);
 

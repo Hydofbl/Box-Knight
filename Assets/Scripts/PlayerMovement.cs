@@ -68,11 +68,18 @@ public class PlayerMovement : MonoBehaviour
     const float BodyPopDuration = 0.18f;
     const int PlayerSortingOrder = 6; // merdiven (2) ve ipucu yazılarının (5) önünde
 
+    // Şövalye sesleri: koşu animasyonunun 1. ve 3. karesinde adım; düşüp yere değince hafif iniş
+    private LadderMovement ladder;
+    private int stepPhase = -1;
+    private bool bodyGrounded = true;
+    private float bodyFallSpeed;
+
     void Start ()
     {
         audioSource = GetComponent<AudioSource>();
         jumpVolume = audioSource.volume;
         playerManager = GetComponent<PlayerManager>();
+        ladder = GetComponent<LadderMovement>();
         rb = GetComponent<Rigidbody2D>();
         groundCheckOffset = groundChecker.transform.position - transform.position;
         movable = true;
@@ -214,6 +221,7 @@ public class PlayerMovement : MonoBehaviour
         int want = Mathf.Abs(rb.linearVelocity.x) > 0.1f ? RunState : IdleState;
         if (bodyAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash != want)
             bodyAnimator.Play(want);
+        BodySounds(want == RunState);
 
         // Kutudan çıkınca kısa bir uzayıp yerine oturma; ayak hizası korunur
         bodyPopTime += Time.deltaTime / BodyPopDuration;
@@ -221,6 +229,38 @@ public class PlayerMovement : MonoBehaviour
         float sy = 1f + 0.25f * p * p;
         body.localScale = new Vector3(1f / sy, sy, 1f);
         body.localPosition = bodyBasePos + Vector3.up * (bodyBottom * (1f - sy));
+    }
+
+    void BodySounds(bool running)
+    {
+        bool climbing = ladder && ladder.IsClimbing;
+        bool grounded = !climbing && rb.IsTouchingLayers(groundLayer) && Mathf.Abs(rb.linearVelocity.y) < 0.1f;
+        AnimatorStateInfo state = bodyAnimator.GetCurrentAnimatorStateInfo(0);
+        int phase = Mathf.FloorToInt(state.normalizedTime * 2f);
+
+        if (!grounded)
+        {
+            bodyFallSpeed = climbing ? 0f : Mathf.Max(bodyFallSpeed, -rb.linearVelocity.y);
+        }
+        else if (!bodyGrounded && bodyFallSpeed > 1.5f)
+        {
+            SfxBank.PlayVariant(SfxBank.I.land, 0.35f, 1.25f);
+            stepPhase = phase; // iniş sesinin üstüne hemen adım çalmasın
+        }
+        if (grounded)
+            bodyFallSpeed = 0f;
+        bodyGrounded = grounded;
+
+        if (!running || !grounded || state.shortNameHash != RunState)
+        {
+            stepPhase = -1;
+            return;
+        }
+        if (phase != stepPhase)
+        {
+            stepPhase = phase;
+            SfxBank.PlayVariant(SfxBank.I.steps, 0.9f);
+        }
     }
 
     public void Pop()
@@ -308,6 +348,8 @@ public class PlayerMovement : MonoBehaviour
     void Land()
     {
         float a = Mathf.Clamp01(airSpeed / 5f);
+        if (a > 0.12f)
+            SfxBank.PlayVariant(SfxBank.I.land, Mathf.Lerp(0.3f, 1f, a), Mathf.Lerp(1.1f, 0.95f, a));
         squash = new Vector2(1f + 0.4f * a, 1f - 0.4f * a);
         if (a > 0.3f)
             Puff(Mathf.RoundToInt(3f + 6f * a), 0.25f + 0.35f * a);
