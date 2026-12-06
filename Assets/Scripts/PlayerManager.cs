@@ -89,10 +89,31 @@ public class PlayerManager : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D other)
     {
+        if (TryBreak(other))
+            return;
+
         if (!Frozen && other.gameObject.CompareTag("Enemy"))
         {
             StartCoroutine(Die());
         }
+    }
+
+    // Taşa yaslanmışken fırlatılırsa temas sürdüğü için Enter gelmez; Stay de bakar
+    private void OnCollisionStay2D(Collision2D other) => TryBreak(other);
+
+    bool TryBreak(Collision2D other)
+    {
+        if (Frozen || !isBoxModeOn || !other.collider.TryGetComponent(out BreakableBlock block))
+            return false;
+
+        // Yalnız çarpma yönündeki hız sayılır; taşa sürtünerek kaymak kırmaz
+        Vector2 v = playerMovement.LastVelocity;
+        if (Mathf.Abs(Vector2.Dot(v, other.GetContact(0).normal)) >= BreakableBlock.BreakSpeed)
+        {
+            block.Break(v);
+            playerMovement.SetVelocity(v * 0.6f); // taşı kırıp hızının bir kısmıyla geçer
+        }
+        return true;
     }
 
     IEnumerator Die()

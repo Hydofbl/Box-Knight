@@ -1,0 +1,56 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Çatlak taş: hızla çarpan kutu kırar. Bitişik çatlak taşlar da kırılır; hepsi hemen geçilebilir
+// olur, görüntüleri vurulan taştan dışa doğru sırayla dağılır. Böylece duvar ya da kafes tek vuruşla açılır.
+public class BreakableBlock : MonoBehaviour
+{
+    // Kutunun çarpma yönündeki hızı en az bu kadar olmalı (birim/sn; tam güçte atış 5)
+    public const float BreakSpeed = 3f;
+    const float CellSize = 0.16f;
+    const float CascadeDelay = 0.04f;
+
+    [SerializeField] private AudioClip breakSound;
+
+    static readonly List<BreakableBlock> all = new List<BreakableBlock>();
+    bool broken;
+
+    void OnEnable() => all.Add(this);
+    void OnDisable() => all.Remove(this);
+
+    public void Break(Vector2 push)
+    {
+        if (broken)
+            return;
+        MusicPlayer.PlaySfx(breakSound);
+        CameraFollow.Shake(0.03f, 0.15f);
+
+        // Bağlı taşları genişlik öncelikli bul; uzaklık, dağılma sırasını belirler
+        Queue<(BreakableBlock block, int ring)> queue = new Queue<(BreakableBlock, int)>();
+        broken = true;
+        queue.Enqueue((this, 0));
+        while (queue.Count > 0)
+        {
+            (BreakableBlock block, int ring) = queue.Dequeue();
+            block.GetComponent<Collider2D>().enabled = false;
+            block.StartCoroutine(block.Shatter(ring * CascadeDelay, push * Mathf.Pow(0.7f, ring)));
+            foreach (BreakableBlock other in all)
+            {
+                if (!other.broken && Vector2.Distance(other.transform.position, block.transform.position) < CellSize * 1.1f)
+                {
+                    other.broken = true;
+                    queue.Enqueue((other, ring + 1));
+                }
+            }
+        }
+    }
+
+    IEnumerator Shatter(float delay, Vector2 push)
+    {
+        if (delay > 0f)
+            yield return new WaitForSeconds(delay);
+        Dust.Chunks(transform.position, push, 10);
+        Destroy(gameObject);
+    }
+}

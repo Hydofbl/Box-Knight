@@ -39,6 +39,24 @@ public class Dust : MonoBehaviour
         }
     }
 
+    // Kırılan taştan saçılan parçalar; çarpma yönüne doğru savrulur, sonra düşer
+    static readonly Color[] RockColors =
+    {
+        new Color32(120, 87, 76, 255), new Color32(85, 60, 52, 255), new Color32(55, 37, 35, 255), new Color32(150, 110, 92, 255)
+    };
+
+    public static void Chunks(Vector2 at, Vector2 push, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 v = push * Random.Range(0.1f, 0.35f) + Random.insideUnitCircle * 0.9f + Vector2.up * 0.4f;
+            Vector2 offset = new Vector2(Random.Range(-6f, 6f), Random.Range(-6f, 6f)) * Pixel;
+            Spawn(at + offset, v, Random.Range(1, 4), Random.Range(0.35f, 0.65f), -4f,
+                RockColors[Random.Range(0, RockColors.Length)]);
+        }
+        Burst(at + Vector2.down * 0.06f, 4, 0.4f);
+    }
+
     // Küçük artı şeklinde parıltı
     public static void Sparkle(Vector2 at)
     {

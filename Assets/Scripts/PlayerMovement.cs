@@ -42,6 +42,10 @@ public class PlayerMovement : MonoBehaviour
 
     public bool onAir, movable, facingRight;
 
+    // Son fizik adımından önceki hız; çarpışma hızı kesmeden önceki değer
+    public Vector2 LastVelocity { get; private set; }
+    public void SetVelocity(Vector2 velocity) => rb.linearVelocity = velocity;
+
     // Juice: kutunun görseli ayrı bir çocukta esner, çarpıştırıcı etkilenmez
     private Transform boxVisual;
     private float boxBottom;
@@ -246,6 +250,8 @@ public class PlayerMovement : MonoBehaviour
     {
         if (playerManager.Frozen)
             return;
+
+        LastVelocity = rb.linearVelocity;
 
         if (playerManager.isBoxModeOn)
         {

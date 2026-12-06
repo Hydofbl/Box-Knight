@@ -1,0 +1,390 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
+
+// Assets/Levels/*.txt dosyalarından bölüm sahnesi kurar (Level4.txt -> Assets/Scenes/Level4.unity).
+// Sahne yoksa Level3 kopyalanır; varsa harita, anahtar, düşman, çatlak taş ve ipuçları silinip
+// metinden yeniden kurulur. Karakterlerin anlamı metin dosyasının başında yazar.
+public static class LevelBuilder
+{
+    const string LevelsFolder = "Assets/Levels";
+    const string TemplateScene = "Assets/Scenes/Level3.unity";
+    const string CaveFolder = "Assets/ThirdParty/Cave Platformer Tileset/Individual PNG files/Tileset/cave_tileset";
+    const string GeneratedTileFolder = "Assets/Tilemaps/Cave";
+    const string LadderTilePath = "Assets/ThirdParty/Cave Platformer Tileset/Individual PNG files/Tileset/object_misc/objects_misc_12.asset";
+    const string CrackedPrefabPath = "Assets/Prefabs/CrackedBlock.prefab";
+    const string CrackedSpritePath = "Assets/2D Assets/spr_cracked_block.png";
+    const string BreakSoundPath = "Assets/Audios/sfx_stone_break.wav";
+    const string KeyPrefabPath = "Assets/Prefabs/Key.prefab";
+    const string ChortPrefabPath = "Assets/Prefabs/Chort.prefab";
+    const string SwampyPrefabPath = "Assets/Prefabs/Swampy.prefab";
+
+    const float Cell = 0.16f;
+    const int MarginX = 14, MarginY = 9; // harita dışı kaya dolgu; kamera boşluk görmesin
+
+    [MenuItem("Tools/Box Knight/Build Levels From Text")]
+    static void BuildAll()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+        string[] files = Directory.GetFiles(LevelsFolder, "*.txt").OrderBy(f => f).ToArray();
+        if (files.Length == 0)
+        {
+            Debug.LogWarning($"LevelBuilder: {LevelsFolder} içinde .txt yok.");
+            return;
+        }
+        foreach (string file in files)
+            Build(file.Replace('\\', '/'));
+    }
+
+    // ---------- metin ----------
+
+    class LevelText
+    {
+        public readonly List<string> Rows = new List<string>();
+        public readonly Dictionary<char, string> Hints = new Dictionary<char, string>();
+        public int Width, Height;
+
+        public char At(int c, int r) => r < 0 || r >= Height || c < 0 || c >= Width ? '#' : Rows[r][c];
+        public bool Solid(int c, int r) => At(c, r) == '#';
+    }
+
+    static LevelText Parse(string path)
+    {
+        LevelText level = new LevelText();
+        foreach (string raw in File.ReadAllLines(path))
+        {
+            string line = raw.TrimEnd();
+            if (line.Length == 0 || line.StartsWith("//"))
+                continue;
+            if (line.StartsWith("hint ") && line.Length > 6 && line[6] == ':')
+            {
+                level.Hints[line[5]] = line.Substring(7).Trim().Replace("\\n", "\n");
+                continue;
+            }
+            level.Rows.Add(line);
+        }
+        level.Height = level.Rows.Count;
+        level.Width = level.Rows.Count == 0 ? 0 : level.Rows.Max(r => r.Length);
+        for (int i = 0; i < level.Rows.Count; i++)
+            level.Rows[i] = level.Rows[i].PadRight(level.Width, '#');
+        return level;
+    }
+
+    // ---------- kurulum ----------
+
+    static void Build(string txtPath)
+    {
+        string name = Path.GetFileNameWithoutExtension(txtPath);
+        string scenePath = $"Assets/Scenes/{name}.unity";
+        LevelText level = Parse(txtPath);
+        if (level.Height == 0)
+        {
+            Debug.LogError($"LevelBuilder: {txtPath} boş.");
+            return;
+        }
+
+        if (!File.Exists(scenePath))
+            AssetDatabase.CopyAsset(TemplateScene, scenePath);
+        Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+
+        GameObject mapRoot = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Map");
+        Tilemap platforms = FindTilemap(scene, "Platforms");
+        Tilemap ladders = FindTilemap(scene, "Ladders");
+        PlayerManager player = Object.FindFirstObjectByType<PlayerManager>();
+        GameManager gameManager = Object.FindFirstObjectByType<GameManager>();
+        Transform door = mapRoot ? mapRoot.transform.Find("door") : null;
+        if (!mapRoot || !platforms || !ladders || !player || !gameManager || !door)
+        {
+            Debug.LogError($"LevelBuilder: {scenePath} şablon yapısında değil (Map, Platforms, Ladders, door, Player, GameManager gerekli).");
+            return;
+        }
+
+        ClearPlacedObjects(scene);
+        BuildTiles(level, platforms, ladders);
+        BuildBackground(level, mapRoot.transform.Find("Background"));
+
+        GameObject cracked = CrackedBlockPrefab();
+        GameObject keyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KeyPrefabPath);
+        GameObject chortPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ChortPrefabPath);
+        GameObject swampyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SwampyPrefabPath);
+        int keys = 0, players = 0, doors = 0;
+
+        for (int r = 0; r < level.Height; r++)
+        {
+            for (int c = 0; c < level.Width; c++)
+            {
+                char ch = level.At(c, r);
+                Vector3 center = CellCenter(level, c, r);
+                float bottom = center.y - Cell * 0.5f;
+                switch (ch)
+                {
+                    case '#': case ' ': case '.': case 'H':
+                        break;
+                    case 'X': case '%':
+                        Place(cracked, mapRoot.transform, center);
+                        break;
+                    case 'P':
+                        player.transform.position = new Vector3(center.x, bottom + 0.12f, 0f);
+                        players++;
+                        break;
+                    case 'K':
+                        Place(keyPrefab, mapRoot.transform, center);
+                        keys++;
+                        break;
+                    case 'C':
+                        Place(chortPrefab, mapRoot.transform, new Vector3(center.x, bottom + 0.14f, 0f));
+                        break;
+                    case 'S':
+                        Place(swampyPrefab, mapRoot.transform, new Vector3(center.x, bottom + 0.1f, 0f));
+                        break;
+                    case 'D':
+                        door.position = new Vector3(center.x, bottom + 0.16f, 0f); // kapı 32 piksel, tabanı zeminde
+                        doors++;
+                        break;
+                    default:
+                        if (level.Hints.TryGetValue(ch, out string hint))
+                            CreateHint(mapRoot.transform, ch, hint, center);
+                        else
+                            Debug.LogWarning($"LevelBuilder: {name} satır {r + 1}, sütun {c + 1}: bilinmeyen '{ch}', boşluk sayıldı.");
+                        break;
+                }
+            }
+        }
+
+        if (players != 1 || doors != 1 || keys == 0)
+            Debug.LogWarning($"LevelBuilder: {name} haritasında 1 P, 1 D ve en az 1 K olmalı (P {players}, D {doors}, K {keys}).");
+
+        SerializedObject gm = new SerializedObject(gameManager);
+        gm.FindProperty("neededKey").intValue = keys;
+        gm.ApplyModifiedPropertiesWithoutUndo();
+
+        // Kamera oyuncudan başlasın, açılışta haritanın öbür ucundan kaymasın
+        CameraFollow cam = Object.FindFirstObjectByType<CameraFollow>();
+        if (cam)
+            cam.transform.position = new Vector3(player.transform.position.x, player.transform.position.y, cam.transform.position.z);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AddToBuildSettings(scenePath);
+        Debug.Log($"LevelBuilder: {scenePath} kuruldu ({level.Width}x{level.Height}, {keys} anahtar).");
+    }
+
+    static Vector3 CellCenter(LevelText level, int c, int r) =>
+        new Vector3((c + 0.5f) * Cell, (level.Height - 1 - r + 0.5f) * Cell, 0f);
+
+    static Vector3Int CellPos(LevelText level, int c, int r) => new Vector3Int(c, level.Height - 1 - r, 0);
+
+    static Tilemap FindTilemap(Scene scene, string gridName)
+    {
+        foreach (GameObject root in scene.GetRootGameObjects())
+            foreach (Grid grid in root.GetComponentsInChildren<Grid>(true))
+                if (grid.name == gridName)
+                    return grid.GetComponentInChildren<Tilemap>(true);
+        return null;
+    }
+
+    static void Place(GameObject prefab, Transform parent, Vector3 position)
+    {
+        GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        go.transform.position = position;
+    }
+
+    // Önceki kurulumdan (ya da şablondan) kalan yerleştirilmiş nesneleri temizler
+    static void ClearPlacedObjects(Scene scene)
+    {
+        string[] placed = { KeyPrefabPath, ChortPrefabPath, SwampyPrefabPath, CrackedPrefabPath };
+        List<GameObject> doomed = new List<GameObject>();
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                GameObject go = t.gameObject;
+                if (go.name.StartsWith("Hint_"))
+                    doomed.Add(go);
+                else if (PrefabUtility.IsOutermostPrefabInstanceRoot(go) &&
+                         placed.Contains(AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(go))))
+                    doomed.Add(go);
+            }
+        }
+        foreach (GameObject go in doomed)
+            if (go)
+                Object.DestroyImmediate(go);
+    }
+
+    // ---------- karolar ----------
+
+    static void BuildTiles(LevelText level, Tilemap platforms, Tilemap ladders)
+    {
+        platforms.ClearAllTiles();
+        ladders.ClearAllTiles();
+
+        List<Vector3Int> positions = new List<Vector3Int>();
+        List<TileBase> tiles = new List<TileBase>();
+        for (int r = -MarginY; r < level.Height + MarginY; r++)
+        {
+            for (int c = -MarginX; c < level.Width + MarginX; c++)
+            {
+                if (!level.Solid(c, r))
+                    continue;
+                positions.Add(CellPos(level, c, r));
+                tiles.Add(RockTile(level, c, r));
+            }
+        }
+        platforms.SetTiles(positions.ToArray(), tiles.ToArray());
+        platforms.CompressBounds();
+
+        TileBase ladder = AssetDatabase.LoadAssetAtPath<TileBase>(LadderTilePath);
+        positions.Clear();
+        for (int r = 0; r < level.Height; r++)
+            for (int c = 0; c < level.Width; c++)
+                if (level.At(c, r) == 'H' || level.At(c, r) == '%')
+                    positions.Add(CellPos(level, c, r));
+        ladders.SetTiles(positions.ToArray(), Enumerable.Repeat(ladder, positions.Count).ToArray());
+        ladders.CompressBounds();
+    }
+
+    // Kayanın taş yüzü boşluğa bakar: üstü açıksa zemin, altı açıksa tavan, yanı açıksa duvar karosu
+    static TileBase RockTile(LevelText level, int c, int r)
+    {
+        bool up = !level.Solid(c, r - 1), down = !level.Solid(c, r + 1);
+        bool left = !level.Solid(c - 1, r), right = !level.Solid(c + 1, r);
+        int variant = ((c * 73856093) ^ (r * 19349663)) & 3; // her seferinde aynı çeşitlilik
+
+        if (up)
+            return CaveTile(left && !right ? 37 : right && !left ? 36 : 32 + variant);
+        if (down)
+            return CaveTile(left && !right ? 45 : right && !left ? 44 : 40 + variant);
+        if (right)
+            return CaveTile((variant & 1) == 0 ? 38 : 46);
+        if (left)
+            return CaveTile((variant & 1) == 0 ? 39 : 47);
+        return AssetDatabase.LoadAssetAtPath<TileBase>($"{CaveFolder}/main_tiles_16x16_back.asset");
+    }
+
+    static readonly Dictionary<int, TileBase> tileCache = new Dictionary<int, TileBase>();
+
+    // Hazır karo varsa onu, yoksa PNG'den bir kez üretip Assets/Tilemaps/Cave altına kaydeder
+    static TileBase CaveTile(int index)
+    {
+        if (tileCache.TryGetValue(index, out TileBase cached) && cached)
+            return cached;
+        TileBase tile = AssetDatabase.LoadAssetAtPath<TileBase>($"{CaveFolder}/main_tiles_16x16_{index}.asset");
+        if (!tile)
+        {
+            string path = $"{GeneratedTileFolder}/cave_{index}.asset";
+            tile = AssetDatabase.LoadAssetAtPath<TileBase>(path);
+            if (!tile)
+            {
+                if (!AssetDatabase.IsValidFolder(GeneratedTileFolder))
+                    AssetDatabase.CreateFolder("Assets/Tilemaps", "Cave");
+                Tile created = ScriptableObject.CreateInstance<Tile>();
+                created.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{CaveFolder}/main_tiles_16x16_{index}.png");
+                created.colliderType = Tile.ColliderType.Sprite;
+                AssetDatabase.CreateAsset(created, path);
+                tile = created;
+            }
+        }
+        tileCache[index] = tile;
+        return tile;
+    }
+
+    // ---------- arka plan, ipucu, prefab ----------
+
+    // Tuğla arka planı boş alanın tamamını kaplayacak şekilde yeniden dizer
+    static void BuildBackground(LevelText level, Transform background)
+    {
+        if (!background || background.childCount == 0)
+            return;
+        SpriteRenderer template = background.GetChild(0).GetComponent<SpriteRenderer>();
+        Sprite sprite = template.sprite;
+        int order = template.sortingOrder;
+        int layer = template.gameObject.layer;
+        for (int i = background.childCount - 1; i >= 0; i--)
+            Object.DestroyImmediate(background.GetChild(i).gameObject);
+
+        int minC = int.MaxValue, maxC = int.MinValue, minR = int.MaxValue, maxR = int.MinValue;
+        for (int r = 0; r < level.Height; r++)
+            for (int c = 0; c < level.Width; c++)
+                if (!level.Solid(c, r))
+                {
+                    minC = Mathf.Min(minC, c); maxC = Mathf.Max(maxC, c);
+                    minR = Mathf.Min(minR, r); maxR = Mathf.Max(maxR, r);
+                }
+        if (minC > maxC)
+            return;
+
+        Vector2 size = sprite.bounds.size;
+        float left = minC * Cell, right = (maxC + 1) * Cell;
+        float bottom = (level.Height - 1 - maxR) * Cell, top = (level.Height - minR) * Cell;
+        int n = 0;
+        for (float y = bottom + size.y * 0.5f; y - size.y * 0.5f < top; y += size.y)
+        {
+            for (float x = left + size.x * 0.5f; x - size.x * 0.5f < right; x += size.x)
+            {
+                GameObject go = new GameObject(n == 0 ? "BrickBackground" : $"BrickBackground ({n})");
+                go.layer = layer;
+                go.transform.SetParent(background, false);
+                go.transform.position = new Vector3(x, y, 0f);
+                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+                sr.sortingOrder = order;
+                n++;
+            }
+        }
+    }
+
+    // Tutorial'daki ipucu yazılarıyla aynı ayarlar
+    static void CreateHint(Transform parent, char key, string text, Vector3 position)
+    {
+        GameObject go = new GameObject($"Hint_{key}");
+        go.transform.SetParent(parent, false);
+        go.transform.position = position;
+        TextMeshPro tmp = go.AddComponent<TextMeshPro>();
+        tmp.text = text;
+        tmp.fontSize = 0.5f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = new Color(1f, 1f, 1f, 0.8f);
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.rectTransform.sizeDelta = new Vector2(2f, 0.4f);
+        tmp.sortingOrder = 5;
+    }
+
+    static GameObject CrackedBlockPrefab()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CrackedPrefabPath);
+        if (prefab)
+            return prefab;
+
+        GameObject go = new GameObject("CrackedBlock");
+        go.layer = LayerMask.NameToLayer("Ground"); // zemin sayılsın: kutu üstünde durur, düşman döner
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(CrackedSpritePath);
+        sr.sortingOrder = 3; // merdivenin (2) üstünde, düşmanın (4) altında
+        go.AddComponent<BoxCollider2D>().size = new Vector2(Cell, Cell);
+        BreakableBlock block = go.AddComponent<BreakableBlock>();
+        SerializedObject so = new SerializedObject(block);
+        so.FindProperty("breakSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(BreakSoundPath);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        prefab = PrefabUtility.SaveAsPrefabAsset(go, CrackedPrefabPath);
+        Object.DestroyImmediate(go);
+        return prefab;
+    }
+
+    static void AddToBuildSettings(string scenePath)
+    {
+        List<EditorBuildSettingsScene> scenes = EditorBuildSettings.scenes.ToList();
+        if (scenes.Any(s => s.path == scenePath))
+            return;
+        int credits = scenes.FindIndex(s => s.path.EndsWith("/Credits.unity"));
+        scenes.Insert(credits >= 0 ? credits : scenes.Count, new EditorBuildSettingsScene(scenePath, true));
+        EditorBuildSettings.scenes = scenes.ToArray();
+    }
+}
