@@ -179,12 +179,11 @@ for i, f in enumerate(['impactWood_heavy_000', 'impactWood_heavy_001', 'impactWo
     sub = sweep(105, 50, len(w) / sr, 0.06)[:len(w)] * env ** 0.5
     pair(f'sfx_land_0{i + 1}', w, mix((0, w), (0, 0.45 * sub)), -15.5)
 
-# ---- Adım: taş zeminde ayak (beton); çok hafif zırh tınısı aynı adımın tiz saldırısıyla uyarılır ----
-for i, f in enumerate(['footstep_concrete_000', 'footstep_concrete_001', 'footstep_concrete_003', 'footstep_concrete_004']):
-    s = load(K + f + '.ogg'); s = cut(s, onset(s), 0.09, 0.03)
-    tick = highpass(s, 3) * np.exp(-np.arange(len(s)) / (sr * 0.004))
-    armor = resonate(tick, [(3400 + 260 * i, 1.0, 0.018), (4700 - 180 * i, 0.6, 0.012)])
-    pair(f'sfx_step_0{i + 1}', s, mix((0, s), (0, 0.08 * armor)), -32)
+# ---- Adım: gerçek bot kaydı, topuk + parmak (sentez yok). Beton + sentez zırh tınısı ve tek vuruşlu bot
+# denendi; kulakta en çok adıma benzeyen bu oldu. Karma = düz. ----
+for i, f in enumerate(['footstep00', 'footstep01', 'footstep02', 'footstep06']):
+    s = load(R + f + '.ogg'); s = cut(s, onset(s), 0.15, 0.03)
+    pair(f'sfx_step_0{i + 1}', s, s, -32)
 
 # ---- Merdiven: tahta kalas vuruşu (alçak gövde kesilir) + basamak perdesi Re-Fa-La ----
 for i, (f, p) in enumerate([('impactPlank_medium_000', D4 * 1.5), ('impactPlank_medium_002', F4 * 1.5), ('impactPlank_medium_003', A4)]):
