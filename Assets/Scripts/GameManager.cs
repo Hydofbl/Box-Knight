@@ -8,6 +8,7 @@ public class GameManager : MonoBehaviour
     public GameObject doorText;
     [SerializeField] private TMP_Text keyAmount;
     [SerializeField] private RectTransform keyIcon;
+    [SerializeField] private Sprite buttonSprite;
     [SerializeField] private AudioClip gateOpenSound;
 
     public int neededKey = 2;
@@ -22,6 +23,7 @@ public class GameManager : MonoBehaviour
         totalKeys = neededKey;
         gateScale = openGate.transform.localScale;
         Refresh();
+        gameObject.AddComponent<PauseMenu>().Init(buttonSprite);
     }
 
     public void KeyCollected()

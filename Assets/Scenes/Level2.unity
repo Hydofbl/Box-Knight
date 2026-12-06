@@ -24368,6 +24368,7 @@ MonoBehaviour:
   doorText: {fileID: 1479440446205332669}
   keyAmount: {fileID: 261550969}
   keyIcon: {fileID: 1236997798}
+  buttonSprite: {fileID: 21300000, guid: c476da58b11947b89d5827bcb69fc2fe, type: 3}
   gateOpenSound: {fileID: 8300000, guid: 27a1dd08b6d3ade4cbb9afbdac8e215a, type: 3}
   neededKey: 4
   isGateOpen: 0

@@ -114,6 +114,12 @@ public class PlayerMovement : MonoBehaviour
         if (playerManager.isDead)
             return;
 
+        if (PauseMenu.IsPaused)
+        {
+            aiming = false; // duraklatınca nişan iptal; devamda tık fırlatmaz
+            return;
+        }
+
         if (rb.linearVelocity.x < -0.01f && facingRight)
         {
             FlipFace();
@@ -136,7 +142,7 @@ public class PlayerMovement : MonoBehaviour
                 aiming = true;
             }
 
-            if (Input.GetMouseButtonUp(0) && !onAir)
+            if (Input.GetMouseButtonUp(0) && !onAir && aiming)
             {
                 Shooting();
             }

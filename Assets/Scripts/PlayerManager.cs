@@ -34,7 +34,7 @@ public class PlayerManager : MonoBehaviour
 
     void Update()
     {
-        if (isDead)
+        if (isDead || PauseMenu.IsPaused)
             return;
 
         if (Input.GetKeyDown(KeyCode.Space) && !playerMovement.onAir)
