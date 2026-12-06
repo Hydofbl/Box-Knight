@@ -65,11 +65,11 @@ public class PlayerMovement : MonoBehaviour
 	
 	void Update ()
     {
-        if (rb.velocity.x < -0.01f && facingRight)
+        if (rb.linearVelocity.x < -0.01f && facingRight)
         {
             FlipFace();
         }
-        else if (rb.velocity.x > 0.01f && !facingRight)
+        else if (rb.linearVelocity.x > 0.01f && !facingRight)
         {
             FlipFace();
         }
@@ -129,14 +129,14 @@ public class PlayerMovement : MonoBehaviour
             
             if (onAir)
             {
-                float angle = Mathf.Atan2(rb.velocity.y, rb.velocity.x) * Mathf.Rad2Deg;
+                float angle = Mathf.Atan2(rb.linearVelocity.y, rb.linearVelocity.x) * Mathf.Rad2Deg;
                 transform.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
             }
         }
         else
         {
             
-            float fHorizontalVelocity = rb.velocity.x;
+            float fHorizontalVelocity = rb.linearVelocity.x;
             fHorizontalVelocity += Input.GetAxisRaw("Horizontal");
 
             if (Mathf.Abs(Input.GetAxisRaw("Horizontal")) < 0.01f)
@@ -146,7 +146,7 @@ public class PlayerMovement : MonoBehaviour
             else
                 fHorizontalVelocity *= Mathf.Pow(1f - fHorizontalDampingBasic, Time.deltaTime * movementMultiplier);
 
-            rb.velocity = new Vector2(fHorizontalVelocity, rb.velocity.y);
+            rb.linearVelocity = new Vector2(fHorizontalVelocity, rb.linearVelocity.y);
         }
     }
     
@@ -166,7 +166,7 @@ public class PlayerMovement : MonoBehaviour
             multiply = launchForce;
         
         print(multiply);
-        GetComponent<Rigidbody2D>().velocity = direction.normalized * multiply;
+        GetComponent<Rigidbody2D>().linearVelocity = direction.normalized * multiply;
     }
 
     Vector2 PointPosition(float t)

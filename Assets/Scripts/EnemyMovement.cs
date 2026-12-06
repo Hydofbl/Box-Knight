@@ -57,7 +57,7 @@ public class EnemyMovement : MonoBehaviour
             Flip();
         }
         
-        rb.velocity = new Vector2(walkSpeed * Time.fixedDeltaTime, rb.velocity.y);
+        rb.linearVelocity = new Vector2(walkSpeed * Time.fixedDeltaTime, rb.linearVelocity.y);
     }
 
     void Flip()
