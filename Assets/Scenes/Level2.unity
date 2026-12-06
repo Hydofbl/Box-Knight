@@ -936,6 +936,7 @@ GameObject:
   - component: {fileID: 519420031}
   - component: {fileID: 519420029}
   - component: {fileID: 519420030}
+  - component: {fileID: 1707195063}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1733,6 +1734,7 @@ GameObject:
   - component: {fileID: 1024059460}
   - component: {fileID: 1024059459}
   - component: {fileID: 1024059463}
+  - component: {fileID: 1658574473}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -1834,7 +1836,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 8300000, guid: d9332b927b09a28418600bd24e62a574, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 0.8
+  m_Volume: 0.5
   m_Pitch: 1.1
   Loop: 1
   Mute: 0
@@ -23873,6 +23875,7 @@ MonoBehaviour:
   closeGate: {fileID: 1504708807}
   doorText: {fileID: 1479440446205332669}
   keyAmount: {fileID: 261550969}
+  gateOpenSound: {fileID: 8300000, guid: 27a1dd08b6d3ade4cbb9afbdac8e215a, type: 3}
   neededKey: 4
   isGameEnd: 0
   isGateOpen: 0
@@ -24104,3 +24107,35 @@ MonoBehaviour:
   _SortingLayer: 0
   _SortingLayerID: 0
   _SortingOrder: 0
+--- !u!114 &1658574473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1024059458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c43c0c96e5c42de8cc26c422464c754, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1707195063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519420028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a160d838ff8b4b4693ac20007e008c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_AssetsPPU: 100
+  m_RefResolutionX: 320
+  m_RefResolutionY: 180
+  m_UpscaleRT: 0
+  m_PixelSnapping: 0
+  m_CropFrameX: 1
+  m_CropFrameY: 1
+  m_StretchFill: 0

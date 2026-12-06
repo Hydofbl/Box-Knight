@@ -484,6 +484,7 @@ GameObject:
   - component: {fileID: 941904510}
   - component: {fileID: 941904514}
   - component: {fileID: 941904515}
+  - component: {fileID: 1328866359}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -584,6 +585,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d8bb919fe1730d54d98467ea013e73ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  clickSound: {fileID: 8300000, guid: a3b3d5f8b50b858448cbc39148f9eb5d, type: 3}
+  quitButton: {fileID: 1604276772}
 --- !u!82 &941904515
 AudioSource:
   m_ObjectHideFlags: 0
@@ -596,7 +599,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 8300000, guid: d9332b927b09a28418600bd24e62a574, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 0.3
+  m_Volume: 0.5
   m_Pitch: 1.1
   Loop: 1
   Mute: 0
@@ -1010,9 +1013,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0.5377358, g: 0.34467605, b: 0.0071021435, a: 0.40392157}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0.34117648}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0.34117648}
+    m_HighlightedColor: {r: 0.8679245, g: 0.5568628, b: 0.050980393, a: 0.9019608}
+    m_PressedColor: {r: 1, g: 0.7176471, b: 0.2, a: 1}
+    m_SelectedColor: {r: 0.8679245, g: 0.5568628, b: 0.050980393, a: 0.9019608}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -1035,18 +1038,6 @@ MonoBehaviour:
       - m_Target: {fileID: 941904514}
         m_TargetAssemblyTypeName: MainMenu, Assembly-CSharp
         m_MethodName: PlayGame
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
-      - m_Target: {fileID: 1494148378}
-        m_TargetAssemblyTypeName: UnityEngine.AudioSource, UnityEngine
-        m_MethodName: Play
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -1251,9 +1242,9 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 0.5377358, g: 0.34467605, b: 0.0071021435, a: 0.40392157}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0.34117648}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 0.34117648}
+    m_HighlightedColor: {r: 0.8679245, g: 0.5568628, b: 0.050980393, a: 0.9019608}
+    m_PressedColor: {r: 1, g: 0.7176471, b: 0.2, a: 1}
+    m_SelectedColor: {r: 0.8679245, g: 0.5568628, b: 0.050980393, a: 0.9019608}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -6435,3 +6426,15 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1328866359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 941904509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c43c0c96e5c42de8cc26c422464c754, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

@@ -6,6 +6,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject openGate, closeGate;
     public GameObject doorText;
     [SerializeField] private TMP_Text keyAmount;
+    [SerializeField] private AudioClip gateOpenSound;
 
     public int neededKey = 2;
     public bool isGateOpen;
@@ -17,8 +18,11 @@ public class GameManager : MonoBehaviour
 
     public void KeyCollected()
     {
+        bool wasOpen = isGateOpen;
         neededKey--;
         Refresh();
+        if (isGateOpen && !wasOpen)
+            MusicPlayer.PlaySfx(gateOpenSound);
     }
 
     void Refresh()
