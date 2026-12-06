@@ -193,6 +193,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1849823744}
     m_Modifications:
+    - target: {fileID: 5507983184588529612, guid: bec81506141efa642b0c98c606c7dbfe, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3860417776226751919, guid: bec81506141efa642b0c98c606c7dbfe, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -25602,8 +25606,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7482667652216324306, guid: db750325989564987a34393247d883b4, type: 3}
-  m_Color: {r: 0.754717, g: 0.67267716, b: 0.4229263, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 5b88957d3c6643b8ac4e39a5b895fca4, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
