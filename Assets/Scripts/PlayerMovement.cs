@@ -54,6 +54,7 @@ public class PlayerMovement : MonoBehaviour
     private Vector2 boxBase; // BoxMod'un ölçeğini geri alır; sprite gerçek piksel boyutunda çizilir
     private Vector2 squash = Vector2.one;
     private bool aiming;
+    private bool aimWithPad; // nişan gamepad'le başladıysa sol çubuk yönü ve gücü verir
     private float airSpeed;
 
     // Şövalye animasyonu: dururken idle, yürürken koşu
@@ -150,20 +151,26 @@ public class PlayerMovement : MonoBehaviour
 
         if (playerManager.isBoxModeOn)
         {
-            if (pointsParent.activeSelf == onAir)
-                pointsParent.SetActive(!onAir);
+            // Gamepad'de yol yalnız A basılıyken görünür; çubuk boştayken noktalar kutunun altına düşmesin
+            bool showDots = !onAir && (aiming ? !aimWithPad || GameInput.Stick.sqrMagnitude > 0.04f : !GameInput.UsingPad);
+            if (pointsParent.activeSelf != showDots)
+                pointsParent.SetActive(showDots);
 
-            if (Input.GetMouseButtonDown(0) && !onAir && movable)
+            bool mouseDown = Input.GetMouseButtonDown(0), padDown = Input.GetKeyDown(GameInput.PadA);
+            if ((mouseDown || padDown) && !onAir && movable)
             {
                 // Zamanı yavaşlar, yolu göster, hareket etmeyi kapat
                 SetTimeScale(timeSlowAmount);
                 movable = false;
                 aiming = true;
+                aimWithPad = padDown && !mouseDown;
             }
 
-            if (Input.GetMouseButtonUp(0) && !onAir && aiming)
+            if (aiming && !onAir && (aimWithPad ? Input.GetKeyUp(GameInput.PadA) : Input.GetMouseButtonUp(0)))
             {
-                Shooting();
+                // Çubuk bırakılmışsa fırlatma iptal: kutu yerinde kalır
+                if (!aimWithPad || GameInput.Stick.sqrMagnitude > 0.04f)
+                    Shooting();
             }
 
             if (!onAir)
@@ -189,8 +196,8 @@ public class PlayerMovement : MonoBehaviour
             UpdateBody();
         }
 
-        // Fare bırakılınca ya da kutudan çıkınca ağır çekim her durumda biter
-        if (Input.GetMouseButtonUp(0) || !playerManager.isBoxModeOn)
+        // Fare ya da A bırakılınca, kutudan çıkınca ağır çekim her durumda biter
+        if (Input.GetMouseButtonUp(0) || Input.GetKeyUp(GameInput.PadA) || !playerManager.isBoxModeOn)
         {
             aiming = false;
             SetTimeScale(1f);
@@ -366,9 +373,12 @@ public class PlayerMovement : MonoBehaviour
         Puff(4, 0.25f);
     }
 
-    // Fareye uzaklık arttıkça güç artar (yay germe), launchForceLimit ile sınırlı
+    // Fareye uzaklık arttıkça güç artar (yay germe), launchForceLimit ile sınırlı.
+    // Gamepad'de sol çubuğun yönü yön, ne kadar itildiği güçtür.
     Vector2 LaunchVelocity()
     {
+        if (aiming ? aimWithPad : GameInput.UsingPad)
+            return GameInput.Stick * launchForceLimit;
         Vector2 direction = Camera.main.ScreenToWorldPoint(Input.mousePosition) - transform.position;
         float power = Mathf.Min(launchForce * direction.magnitude * directionFactor, launchForceLimit);
         return direction.normalized * power;

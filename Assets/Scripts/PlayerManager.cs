@@ -45,18 +45,18 @@ public class PlayerManager : MonoBehaviour
             return;
         runTime += Time.unscaledDeltaTime;
 
-        if (Input.GetKeyDown(KeyCode.Space) && !playerMovement.onAir)
+        if (GameInput.BoxToggleDown && !playerMovement.onAir)
         {
             isBoxModeOn = !isBoxModeOn;
             InOut();
         }
 
-        if (Input.GetKeyDown(KeyCode.R))
+        if (GameInput.RestartDown)
         {
             SceneFader.Load(SceneManager.GetActiveScene().buildIndex);
         }
 
-        if (Input.GetKeyDown(KeyCode.E) && gameManager.isGateOpen && onTheDoor)
+        if (GameInput.DoorDown && gameManager.isGateOpen && onTheDoor)
         {
             StartCoroutine(ExitLevel());
             return;

@@ -23,7 +23,8 @@ public class LadderMovement : MonoBehaviour
     {
         vertical = Input.GetAxisRaw("Vertical");
 
-        if (isLadder && !playerManager.isBoxModeOn && Mathf.Abs(vertical) > 0f)
+        // Çubukla çapraz yürürken merdivene kendiliğinden tutunmasın: belirgin yukarı-aşağı gerekir
+        if (isLadder && !playerManager.isBoxModeOn && Mathf.Abs(vertical) > 0.5f)
         {
             isClimbing = true;
         }

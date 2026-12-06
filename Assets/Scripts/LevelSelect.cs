@@ -32,7 +32,7 @@ public class LevelSelect : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape) && !SettingsMenu.IsOpen)
+        if (GameInput.BackDown && !SettingsMenu.IsOpen)
             Close();
     }
 
