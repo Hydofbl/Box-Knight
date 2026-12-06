@@ -35416,7 +35416,9 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'A / D   Move
 
-    SPACE   Box mode'
+    SPACE   Box mode
+
+    ESC   Pause'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3cd5cd1d03409c744b5523cb09fcb659, type: 2}
   m_sharedMaterial: {fileID: 2220996033293210734, guid: 3cd5cd1d03409c744b5523cb09fcb659, type: 2}
