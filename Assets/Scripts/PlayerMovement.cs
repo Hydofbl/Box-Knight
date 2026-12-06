@@ -1,6 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
@@ -20,7 +17,6 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float gravithFactor = 0.5f;
     [SerializeField] private int numberOfPoints;
     [SerializeField] private float spaceBetweenPoints;
-    private Vector2 direction;
 
         // Ground Check
     [SerializeField] 
@@ -82,36 +78,27 @@ public class PlayerMovement : MonoBehaviour
 
             if (Input.GetMouseButtonDown(0) && !onAir && movable)
             {
-                if (Time.timeScale != timeSlowAmount)
-                {
-                    Time.timeScale = timeSlowAmount;
-                    Time.fixedDeltaTime = 0.02f * Time.timeScale;
-                }
-                
-                movable = false;
                 // Zamanı yavaşlar, yolu göster, hareket etmeyi kapat
+                SetTimeScale(timeSlowAmount);
+                movable = false;
             }
-        
+
             if (Input.GetMouseButtonUp(0) && !onAir)
             {
-                if (Time.timeScale != 1)
-                {
-                    Time.timeScale = 1;
-                    Time.fixedDeltaTime = 0.02f * Time.timeScale;
-                }
-
                 Shooting();
             }
-            
+
             if (!onAir)
             {
                 transform.rotation = Quaternion.identity;
                 movable = true;
             }
-            
+
+            Vector2 launchVelocity = LaunchVelocity();
             for (int i = 0; i < numberOfPoints; i++)
             {
-                points[i].transform.position = PointPosition(i * spaceBetweenPoints);
+                float t = i * spaceBetweenPoints;
+                points[i].transform.position = (Vector2) transform.position + launchVelocity * t + gravithFactor * Physics2D.gravity * (t * t);
             }
         }
         else
@@ -119,6 +106,18 @@ public class PlayerMovement : MonoBehaviour
             if (pointsParent.activeInHierarchy)
                 pointsParent.SetActive(false);
         }
+
+        // Fare bırakılınca ya da kutudan çıkınca ağır çekim her durumda biter
+        if (Input.GetMouseButtonUp(0) || !playerManager.isBoxModeOn)
+            SetTimeScale(1f);
+    }
+
+    void SetTimeScale(float scale)
+    {
+        if (Time.timeScale == scale)
+            return;
+        Time.timeScale = scale;
+        Time.fixedDeltaTime = 0.02f * scale;
     }
 
     private void FixedUpdate()
@@ -152,34 +151,16 @@ public class PlayerMovement : MonoBehaviour
     
     void Shooting()
     {
-        direction = Camera.main.ScreenToWorldPoint(Input.mousePosition) - transform.position;
-
         audioSource.Play();
-        // Normalize etmek yerine sınırlanabilir.
-        // Normilize etmeden kullanırsak yay germeye benzer bir mekanik oluyor...
-        // GetComponent<Rigidbody2D>().velocity = direction * launchForce;
-        
-        float multiply = launchForce * direction.magnitude * directionFactor;
-
-        
-        if (multiply > launchForceLimit)
-            multiply = launchForce;
-        
-        print(multiply);
-        GetComponent<Rigidbody2D>().linearVelocity = direction.normalized * multiply;
+        rb.linearVelocity = LaunchVelocity();
     }
 
-    Vector2 PointPosition(float t)
+    // Fareye uzaklık arttıkça güç artar (yay germe), launchForceLimit ile sınırlı
+    Vector2 LaunchVelocity()
     {
-        direction = Camera.main.ScreenToWorldPoint(Input.mousePosition) - transform.position;
-
-        float multiply = launchForce * direction.magnitude * directionFactor;
-
-        if (multiply > launchForceLimit)
-            multiply = launchForce;
-        
-        Vector2 position = (Vector2) transform.position + (direction.normalized * t * multiply) + gravithFactor * Physics2D.gravity * (t*t);
-        return position;
+        Vector2 direction = Camera.main.ScreenToWorldPoint(Input.mousePosition) - transform.position;
+        float power = Mathf.Min(launchForce * direction.magnitude * directionFactor, launchForceLimit);
+        return direction.normalized * power;
     }
     
     public void FlipFace()

@@ -119,7 +119,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 499224fa0ae4f41469bac51ea4f7b389, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  walkSpeed: 40
+  walkSpeed: 0.8
   mustPatrol: 0
   groundCheckPos: {fileID: 1612827437393097773}
   groundLayer:

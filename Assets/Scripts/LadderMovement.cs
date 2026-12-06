@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 public class LadderMovement : MonoBehaviour
@@ -24,6 +23,11 @@ public class LadderMovement : MonoBehaviour
         if (isLadder && !playerManager.isBoxModeOn && Mathf.Abs(vertical) > 0f)
         {
             isClimbing = true;
+        }
+
+        if (playerManager.isBoxModeOn)
+        {
+            isClimbing = false;
         }
     }
 

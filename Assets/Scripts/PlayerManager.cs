@@ -1,6 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -11,7 +8,6 @@ public class PlayerManager : MonoBehaviour
     [SerializeField] private GameManager gameManager;
 
     public bool isBoxModeOn;
-    public bool isGameEnd;
     public bool onTheDoor;
 
     private PlayerMovement playerMovement;
@@ -27,7 +23,6 @@ public class PlayerManager : MonoBehaviour
     {
         playerMovement = GetComponent<PlayerMovement>();
         isBoxModeOn = false;
-        isGameEnd = false;
         onTheDoor = false;
     }
 
@@ -83,7 +78,6 @@ public class PlayerManager : MonoBehaviour
         {
             Time.timeScale = 0;
             Time.fixedDeltaTime = 0.02f * Time.timeScale;
-            gameManager.isGameEnd = true;
 
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
 
@@ -97,7 +91,7 @@ public class PlayerManager : MonoBehaviour
         if (other.gameObject.CompareTag("Key"))
         {
             Destroy(other.gameObject);
-            gameManager.neededKey--;
+            gameManager.KeyCollected();
         }
         else if (other.gameObject.CompareTag("Door"))
         {
