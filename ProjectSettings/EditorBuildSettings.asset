@@ -30,6 +30,13 @@ EditorBuildSettings:
     path: Assets/Scenes/Level6.unity
     guid: b60e8712ec6b681439ee7520a9a6ff8c
   - enabled: 1
+    path: Assets/Scenes/Level7.unity
+    guid: 011121ea651ecab4fa10b6dc9f782a72
+  - enabled: 1
+    path: Assets/Scenes/Level8.unity
+    guid: 76c6de27294d3954a9a7616954e4ce5e
+  - enabled: 1
     path: Assets/Scenes/Credits.unity
     guid: 208a522de42bd4a4fad445d00b6c6785
   m_configObjects: {}
+  m_UseUCBPForAssetBundles: 0
