@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <style>
+    @font-face { font-family: "Pixelify"; src: url("TemplateData/PixelifySans.ttf") format("truetype"); font-display: block; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1523; }
+    #unity-canvas { display: block; width: 100vw; height: 100vh; background: #1b1523; outline: none; }
+
+    /* Yükleme ekranı: --s bir sanat pikselinin ekrandaki boyu (tam sayı, JS ayarlar) */
+    #loader {
+      --s: 4px;
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: calc(var(--s) * 4);
+      background: #1b1523 url("TemplateData/brick.png") center / calc(var(--s) * 274) calc(var(--s) * 198) repeat;
+      image-rendering: pixelated; font-family: "Pixelify", monospace; color: #f2e6c9;
+      transition: opacity 0.4s ease-out; user-select: none;
+    }
+    #loader::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(27,21,35,0.15) 30%, rgba(27,21,35,0.85) 100%); }
+    #loader > * { position: relative; }
+    #loader.done { opacity: 0; pointer-events: none; }
+
+    #title {
+      margin: 0; line-height: 0.9; text-align: center; font-weight: 700;
+      font-size: calc(var(--s) * 18); letter-spacing: calc(var(--s) * 1);
+      color: #f7d684; text-shadow: 0 var(--s) 0 #783e28, 0 calc(var(--s) * 2) 0 #783e28;
+    }
+
+    /* Sahne: soldan sağa zemin, sağda kapı; kutu yükleme oranınca kapıya ilerler */
+    #stage { width: calc(var(--s) * 112); height: calc(var(--s) * 48); }
+    #floor { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--s) * 16);
+      background: url("TemplateData/floor.png") left top / calc(var(--s) * 32) calc(var(--s) * 16) repeat-x; }
+    #door { position: absolute; right: calc(var(--s) * 2); bottom: calc(var(--s) * 16);
+      width: calc(var(--s) * 32); height: calc(var(--s) * 32); background: url("TemplateData/door.png") 0 0 / 100% 100%; }
+    #door.open { background-image: url("TemplateData/door_open.png"); }
+    #trail { position: absolute; left: calc(var(--s) * 4); bottom: calc(var(--s) * 22); width: 0; height: var(--s);
+      background: repeating-linear-gradient(90deg, #f2e6c9 0 var(--s), transparent var(--s) calc(var(--s) * 4)); opacity: 0.8; }
+    #box { position: absolute; left: calc(var(--s) * 4); bottom: calc(var(--s) * 16);
+      width: calc(var(--s) * 10); height: calc(var(--s) * 14); background: url("TemplateData/box.png") 0 0 / 100% 100%;
+      transition: left 0.25s linear; animation: hop 0.6s steps(1) infinite; }
+    @keyframes hop {
+      0%   { transform: translateY(0); }
+      25%  { transform: translateY(calc(var(--s) * -3)); }
+      50%  { transform: translateY(calc(var(--s) * -4)); }
+      75%  { transform: translateY(calc(var(--s) * -2)); }
+    }
+    #box.inside { opacity: 0; transition: left 0.25s linear, opacity 0.2s 0.2s; }
+
+    #status { font-size: calc(var(--s) * 6); color: #f2e6c9; }
+    #tip { font-size: calc(var(--s) * 4.5); color: #b8a98f; min-height: 1.2em; text-align: center; max-width: 90vw; }
+    #error { display: none; font-size: calc(var(--s) * 4.5); color: #ff8a7a; max-width: 80vw; text-align: center; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+  <div id="loader">
+    <h1 id="title">BOX<br>KNIGHT</h1>
+    <div id="stage">
+      <div id="floor"></div>
+      <div id="door"></div>
+      <div id="trail"></div>
+      <div id="box"></div>
+    </div>
+    <div id="status">Loading 0%</div>
+    <div id="tip"></div>
+    <div id="error"></div>
+  </div>
+
+  <script>
+    var canvas = document.getElementById("unity-canvas");
+    var loader = document.getElementById("loader");
+    var stage = document.getElementById("stage");
+    var box = document.getElementById("box");
+    var trail = document.getElementById("trail");
+    var door = document.getElementById("door");
+    var statusText = document.getElementById("status");
+    var tipText = document.getElementById("tip");
+    var errorText = document.getElementById("error");
+
+    // Pikseller hep tam sayı katında büyüsün
+    function fitPixels() {
+      var s = Math.max(2, Math.min(8, Math.floor(Math.min(window.innerWidth / 150, window.innerHeight / 115))));
+      loader.style.setProperty("--s", s + "px");
+      return s;
+    }
+    var pixel = fitPixels();
+    window.addEventListener("resize", function () { pixel = fitPixels(); setProgress(shown); });
+
+    // Kutu soldan kapının ortasına kadar ilerler (sanat pikseli cinsinden); iz kapıda biter
+    var startX = 4, doorX = 112 - 2 - 32, endX = doorX + 11, shown = 0, finished = false;
+    function setProgress(p) {
+      shown = p;
+      var x = Math.round(startX + (endX - startX) * p);
+      box.style.left = x * pixel + "px";
+      trail.style.width = Math.max(0, Math.min(x, doorX) - startX - 2) * pixel + "px";
+      if (!finished)
+        statusText.textContent = "Loading " + Math.round(p * 100) + "%";
+    }
+
+    var tips = [
+      "Spikes hurt the knight, but not the box.",
+      "In the box: hold, aim, release to jump.",
+      "A hard landing smashes cracked stone.",
+      "Collect every key, then open the door.",
+      "Gamepads work too.",
+    ];
+    var tipIndex = Math.floor(Math.random() * tips.length);
+    function nextTip() { tipText.textContent = "Tip: " + tips[tipIndex]; tipIndex = (tipIndex + 1) % tips.length; }
+    nextTip();
+    var tipTimer = setInterval(nextTip, 4000);
+
+    function showError(message) {
+      clearInterval(tipTimer);
+      statusText.textContent = "Something went wrong";
+      tipText.style.display = "none";
+      errorText.style.display = "block";
+      errorText.textContent = message;
+    }
+
+    function unityShowBanner(msg, type) {
+      if (type == "error") showError(msg);
+      else console.warn(msg);
+    }
+
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+    var buildUrl = "Build";
+    var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+      workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if MEMORY_FILENAME
+      memoryUrl: buildUrl + "/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      showBanner: unityShowBanner,
+    };
+
+    var script = document.createElement("script");
+    script.src = loaderUrl;
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (progress) {
+        // İndirme 0-0.9 arası raporlanır; kalan başlatmadır
+        setProgress(Math.min(progress / 0.9, 1) * 0.95);
+      }).then(function (unityInstance) {
+        clearInterval(tipTimer);
+        setProgress(1);
+        finished = true;
+        door.classList.add("open");
+        box.classList.add("inside");
+        statusText.textContent = "Ready!";
+        setTimeout(function () {
+          loader.classList.add("done");
+          canvas.focus();
+          setTimeout(function () { loader.remove(); }, 450);
+        }, 600);
+      }).catch(function (message) {
+        showError(String(message));
+      });
+    };
+    script.onerror = function () { showError("The game files could not be loaded. Please refresh the page."); };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>

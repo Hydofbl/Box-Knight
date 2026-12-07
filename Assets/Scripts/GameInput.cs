@@ -21,7 +21,12 @@ public class GameInput : MonoBehaviour
 {
     public const KeyCode PadA = KeyCode.JoystickButton0, PadB = KeyCode.JoystickButton1,
         PadX = KeyCode.JoystickButton2, PadY = KeyCode.JoystickButton3,
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Tarayıcının standart gamepad düzeni: 6-7 tetikler, 8 View, 9 Menu, 12-15 D-pad (bkz. InputAxesSetup)
+        PadView = KeyCode.JoystickButton8, PadMenu = KeyCode.JoystickButton9;
+#else
         PadView = KeyCode.JoystickButton6, PadMenu = KeyCode.JoystickButton7;
+#endif
 
     public static bool UsingPad { get; private set; }
 

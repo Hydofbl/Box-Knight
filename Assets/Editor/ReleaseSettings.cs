@@ -18,6 +18,8 @@ static class ReleaseSettings
     const string Version = "1.0";
     const string IconFolder = "Assets/2D Assets/Icon";
     const string BuildPath = "Builds/Windows/Box Knight.exe"; // Builds/ git'e girmez
+    const string WebGLPath = "Builds/WebGL";
+    const string WebGLZip = "Builds/BoxKnight-WebGL.zip";
 
     [MenuItem("Tools/Box Knight/Apply Release Settings")]
     static void Apply()
@@ -116,6 +118,50 @@ static class ReleaseSettings
         }
         if (!string.IsNullOrEmpty(active) && File.Exists(active))
             EditorSceneManager.OpenScene(active, OpenSceneMode.Single);
+    }
+
+    // Tarayıcı (itch.io) ayarları: oyuna özel yükleme ekranı (Assets/WebGLTemplates/BoxKnight),
+    // gzip + açma yedeği (itch.io dosyaları Content-Encoding başlığı olmadan sunar), 320x180'in
+    // tam 3 katı varsayılan tuval. Tuval sayfayı doldurur; boyutu itch.io'daki gömme ayarı belirler.
+    static void ApplyWebGL()
+    {
+        PlayerSettings.WebGL.template = "PROJECT:BoxKnight";
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = true;
+        PlayerSettings.WebGL.dataCaching = true;
+        PlayerSettings.WebGL.nameFilesAsHashes = false;
+        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+        PlayerSettings.defaultWebScreenWidth = 960;
+        PlayerSettings.defaultWebScreenHeight = 540;
+        AssetDatabase.SaveAssets();
+    }
+
+    [MenuItem("Tools/Box Knight/Build WebGL")]
+    static void BuildWebGL()
+    {
+        Apply();
+        ApplyWebGL();
+        string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+        BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = scenes,
+            locationPathName = WebGLPath,
+            target = BuildTarget.WebGL,
+            targetGroup = BuildTargetGroup.WebGL,
+            options = BuildOptions.None,
+        });
+        BuildSummary summary = report.summary;
+        if (summary.result != BuildResult.Succeeded)
+        {
+            Debug.LogError($"ReleaseSettings: WebGL build başarısız ({summary.result}, {summary.totalErrors} hata). Console'a bak.");
+            return;
+        }
+        // itch.io'ya yüklenecek zip: index.html kökte
+        if (File.Exists(WebGLZip))
+            File.Delete(WebGLZip);
+        System.IO.Compression.ZipFile.CreateFromDirectory(WebGLPath, WebGLZip);
+        Debug.Log($"ReleaseSettings: WebGL build hazır: {Path.GetFullPath(WebGLZip)} ({new FileInfo(WebGLZip).Length / (1024 * 1024)} MB, {summary.totalTime.TotalSeconds:0} sn)");
+        EditorUtility.RevealInFinder(WebGLZip);
     }
 
     [MenuItem("Tools/Box Knight/Build Windows")]
