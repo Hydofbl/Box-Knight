@@ -21,7 +21,9 @@ public static class LevelBuilder
     const string CrackedPrefabPath = "Assets/Prefabs/CrackedBlock.prefab";
     const string CrackedSpritePath = "Assets/2D Assets/spr_cracked_block.png";
     const string BreakSoundPath = "Assets/Audios/sfx_stone_break.wav";
-    const string SpikesPrefabPath = "Assets/Prefabs/Spikes.prefab";
+    const string SpikesPrefabPath = "Assets/Prefabs/Spikes.prefab"; // eski tek tek diken nesneleri; yalnız dönüştürme için
+    const string SpikeTilePath = "Assets/Tilemaps/Spike.asset";
+    const string CaveSheetPath = "Assets/ThirdParty/Cave Platformer Tileset/Enviroment sprite sheets/cave_tileset.png";
     const string SpikesSpritePath = "Assets/ThirdParty/Cave Platformer Tileset/Individual PNG files/Tileset/object_misc/objects_misc_15.png";
     const string KeyPrefabPath = "Assets/Prefabs/Key.prefab";
     const string ChortPrefabPath = "Assets/Prefabs/Chort.prefab";
@@ -132,11 +134,10 @@ public static class LevelBuilder
         }
 
         ClearPlacedObjects(scene);
-        BuildTiles(level, platforms, ladders);
+        BuildTiles(level, scene, platforms, ladders);
         BuildBackground(level, mapRoot.transform.Find("Background"));
 
         GameObject cracked = CrackedBlockPrefab();
-        GameObject spikes = SpikesPrefab();
         GameObject keyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(KeyPrefabPath);
         GameObject chortPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ChortPrefabPath);
         GameObject swampyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SwampyPrefabPath);
@@ -152,16 +153,10 @@ public static class LevelBuilder
                 float bottom = center.y - Cell * 0.5f;
                 switch (ch)
                 {
-                    case '#': case ' ': case '.': case 'H': case '=': case '~':
+                    case '#': case ' ': case '.': case 'H': case '=': case '~': case '^': case 'v':
                         break;
                     case 'X': case '%':
                         Place(cracked, mapRoot.transform, center);
-                        break;
-                    case '^':
-                        Place(spikes, mapRoot.transform, center);
-                        break;
-                    case 'v':
-                        Place(spikes, mapRoot.transform, center).transform.rotation = Quaternion.Euler(0f, 0f, 180f);
                         break;
                     case 'P':
                         player.transform.position = new Vector3(center.x, bottom + 0.12f, 0f);
@@ -254,7 +249,7 @@ public static class LevelBuilder
 
     // ---------- karolar ----------
 
-    static void BuildTiles(LevelText level, Tilemap platforms, Tilemap ladders)
+    static void BuildTiles(LevelText level, Scene scene, Tilemap platforms, Tilemap ladders)
     {
         platforms.ClearAllTiles();
         ladders.ClearAllTiles();
@@ -282,6 +277,196 @@ public static class LevelBuilder
                     positions.Add(CellPos(level, c, r));
         ladders.SetTiles(positions.ToArray(), Enumerable.Repeat(ladder, positions.Count).ToArray());
         ladders.CompressBounds();
+
+        Tilemap spikes = SpikesTilemap(scene);
+        if (!spikes)
+            return;
+        spikes.ClearAllTiles();
+        for (int r = 0; r < level.Height; r++)
+            for (int c = 0; c < level.Width; c++)
+                if (level.At(c, r) == '^' || level.At(c, r) == 'v')
+                    SetSpike(spikes, CellPos(level, c, r), level.At(c, r) == 'v');
+        spikes.CompressBounds();
+    }
+
+    // ---------- dikenler ----------
+
+    // Dikenler merdivenler gibi kendi ızgarasındaki tek bir tilemap'te durur. Sahnede yoksa
+    // merdiven ızgarasıyla aynı ayarlarla kurulur: tetikleyici karo çarpıştırıcısı ve Spikes bileşeni.
+    internal static Tilemap SpikesTilemap(Scene scene)
+    {
+        Tilemap existing = FindTilemap(scene, "Spikes");
+        if (existing)
+            return existing;
+        Tilemap ladders = FindTilemap(scene, "Ladders");
+        if (!ladders)
+            return null;
+        Grid ladderGrid = ladders.layoutGrid;
+
+        GameObject gridGo = new GameObject("Spikes");
+        gridGo.transform.SetParent(ladderGrid.transform.parent, false);
+        gridGo.transform.SetSiblingIndex(ladderGrid.transform.GetSiblingIndex() + 1);
+        gridGo.transform.localPosition = ladderGrid.transform.localPosition;
+        gridGo.transform.localRotation = ladderGrid.transform.localRotation;
+        gridGo.transform.localScale = ladderGrid.transform.localScale;
+        Grid grid = gridGo.AddComponent<Grid>();
+        grid.cellSize = ladderGrid.cellSize;
+        grid.cellGap = ladderGrid.cellGap;
+        grid.cellLayout = ladderGrid.cellLayout;
+        grid.cellSwizzle = ladderGrid.cellSwizzle;
+
+        GameObject mapGo = new GameObject("Tilemap");
+        mapGo.transform.SetParent(gridGo.transform, false);
+        mapGo.transform.localPosition = ladders.transform.localPosition;
+        Tilemap map = mapGo.AddComponent<Tilemap>();
+        map.tileAnchor = ladders.tileAnchor;
+        map.orientation = ladders.orientation;
+        TilemapRenderer renderer = mapGo.AddComponent<TilemapRenderer>();
+        TilemapRenderer ladderRenderer = ladders.GetComponent<TilemapRenderer>();
+        if (ladderRenderer)
+        {
+            renderer.sharedMaterial = ladderRenderer.sharedMaterial;
+            renderer.sortingLayerID = ladderRenderer.sortingLayerID;
+        }
+        renderer.sortingOrder = 3; // merdivenin (2) üstünde, düşmanın (4) altında
+        mapGo.AddComponent<TilemapCollider2D>().isTrigger = true;
+        mapGo.AddComponent<Spikes>();
+        return map;
+    }
+
+    internal static void SetSpike(Tilemap map, Vector3Int cell, bool ceiling)
+    {
+        Matrix4x4 matrix = ceiling ? Matrix4x4.TRS(Vector3.zero, Quaternion.Euler(0f, 0f, 180f), Vector3.one) : Matrix4x4.identity;
+        map.SetTile(new TileChangeData(cell, SpikeTile(), Color.white, matrix), true);
+    }
+
+    // Hücrenin tamamını kaplayan tetikleyici; asıl ölüm bölgesine Spikes bakar
+    static TileBase SpikeTile()
+    {
+        Tile tile = AssetDatabase.LoadAssetAtPath<Tile>(SpikeTilePath);
+        if (tile)
+            return tile;
+        tile = ScriptableObject.CreateInstance<Tile>();
+        tile.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpikesSpritePath);
+        tile.colliderType = Tile.ColliderType.Grid;
+        tile.flags = TileFlags.None; // tavan dikeni döndürülebilsin
+        AssetDatabase.CreateAsset(tile, SpikeTilePath);
+        return tile;
+    }
+
+    // Var olan sahneleri günceller: tek tek diken nesnelerini Spikes tilemap'ine taşır ve kayanın iç
+    // köşelerine köşe karosu koyar. Build Settings'teki bütün sahnelere uygulanır; sonra eski diken
+    // prefabı silinir.
+    [MenuItem("Tools/Box Knight/Update Scenes (Spike Tilemap, Rock Corners)")]
+    static void UpdateScenes()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+        string active = SceneManager.GetActiveScene().path;
+        int spikeCount = 0, cornerCount = 0, leftovers = 0;
+        foreach (EditorBuildSettingsScene entry in EditorBuildSettings.scenes)
+        {
+            if (!File.Exists(entry.path))
+                continue;
+            Scene scene = EditorSceneManager.OpenScene(entry.path, OpenSceneMode.Single);
+            int spikes = MoveSpikes(scene), corners = FixCorners(FindTilemap(scene, "Platforms"));
+            leftovers += OldSpikes(scene).Count;
+            if (spikes + corners == 0)
+                continue;
+            spikeCount += spikes;
+            cornerCount += corners;
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"LevelBuilder: {entry.path}: {spikes} diken, {corners} köşe.");
+        }
+        // Eski prefab ancak hiçbir sahnede örneği kalmadıysa silinir; kalırsa Missing Prefab olurlar
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(SpikesPrefabPath) && leftovers == 0)
+            AssetDatabase.DeleteAsset(SpikesPrefabPath);
+        else if (leftovers > 0)
+            Debug.LogError($"LevelBuilder: {leftovers} eski diken nesnesi taşınamadı; Spikes.prefab silinmedi.");
+        AssetDatabase.SaveAssets();
+        if (!string.IsNullOrEmpty(active) && File.Exists(active))
+            EditorSceneManager.OpenScene(active, OpenSceneMode.Single);
+        Debug.Log($"LevelBuilder: toplam {spikeCount} diken tilemap'e taşındı, {cornerCount} köşe karosu kondu.");
+    }
+
+    // Eski diken nesneleri: Spikes.prefab örnekleri ya da Spikes ızgarası dışında Spikes bileşeni taşıyanlar
+    static List<GameObject> OldSpikes(Scene scene)
+    {
+        Tilemap current = FindTilemap(scene, "Spikes");
+        List<GameObject> old = new List<GameObject>();
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                GameObject go = t.gameObject;
+                if (current && t.IsChildOf(current.layoutGrid.transform))
+                    continue;
+                bool instance = PrefabUtility.IsOutermostPrefabInstanceRoot(go) &&
+                                AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(go)) == SpikesPrefabPath;
+                bool loose = !PrefabUtility.IsPartOfPrefabInstance(go) && go.GetComponent<Spikes>();
+                if (instance || loose)
+                    old.Add(go);
+            }
+        }
+        return old;
+    }
+
+    static int MoveSpikes(Scene scene)
+    {
+        List<GameObject> old = OldSpikes(scene);
+        if (old.Count == 0)
+            return 0;
+
+        Tilemap map = SpikesTilemap(scene);
+        if (!map)
+        {
+            Debug.LogError($"LevelBuilder: {scene.path} içinde Ladders ızgarası yok; dikenler taşınamadı.");
+            return 0;
+        }
+        foreach (GameObject go in old)
+        {
+            Vector3Int cell = map.WorldToCell(go.transform.position);
+            SetSpike(map, cell, Vector3.Dot(go.transform.up, Vector3.up) < 0f);
+            Object.DestroyImmediate(go);
+        }
+        map.CompressBounds();
+        return old.Count;
+    }
+
+    // Dört yanı kaya olan düz dolgu karosu, çaprazında boşluk varsa iç köşe karosuna döner
+    static int FixCorners(Tilemap platforms)
+    {
+        if (!platforms)
+            return 0;
+        TileBase back = AssetDatabase.LoadAssetAtPath<TileBase>($"{CaveFolder}/main_tiles_16x16_back.asset");
+        int count = 0;
+        BoundsInt bounds = platforms.cellBounds;
+        foreach (Vector3Int p in bounds.allPositionsWithin)
+        {
+            if (platforms.GetTile(p) != back)
+                continue;
+            bool Has(int dx, int dy) => platforms.HasTile(new Vector3Int(p.x + dx, p.y + dy, 0));
+            int corner = InnerCorner(Has(0, 1), Has(0, -1), Has(-1, 0), Has(1, 0), Has(-1, 1), Has(1, 1), Has(-1, -1), Has(1, -1));
+            if (corner < 0)
+                continue;
+            platforms.SetTile(p, CaveTile(corner));
+            count++;
+        }
+        return count;
+    }
+
+    // Kaya karosunun dört yanı doluysa ve bir çaprazı boşsa, boşluğa bakan iç köşe karosu (yoksa -1).
+    // Karo setinin kahverengi iç köşeleri yalnız sprite sheet'te var: 52 sol üst, 53 sağ üst, 60 sol alt, 61 sağ alt.
+    static int InnerCorner(bool up, bool down, bool left, bool right, bool upLeft, bool upRight, bool downLeft, bool downRight)
+    {
+        if (!(up && down && left && right))
+            return -1;
+        if (!upLeft) return 52;
+        if (!upRight) return 53;
+        if (!downLeft) return 60;
+        if (!downRight) return 61;
+        return -1;
     }
 
     // Kayanın taş yüzü boşluğa bakar: üstü açıksa zemin, altı açıksa tavan, yanı açıksa duvar karosu
@@ -299,6 +484,10 @@ public static class LevelBuilder
             return CaveTile((variant & 1) == 0 ? 38 : 46);
         if (left)
             return CaveTile((variant & 1) == 0 ? 39 : 47);
+        int corner = InnerCorner(true, true, true, true,
+            level.Solid(c - 1, r - 1), level.Solid(c + 1, r - 1), level.Solid(c - 1, r + 1), level.Solid(c + 1, r + 1));
+        if (corner >= 0)
+            return CaveTile(corner);
         return AssetDatabase.LoadAssetAtPath<TileBase>($"{CaveFolder}/main_tiles_16x16_back.asset");
     }
 
@@ -319,7 +508,9 @@ public static class LevelBuilder
                 if (!AssetDatabase.IsValidFolder(GeneratedTileFolder))
                     AssetDatabase.CreateFolder("Assets/Tilemaps", "Cave");
                 Tile created = ScriptableObject.CreateInstance<Tile>();
-                created.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{CaveFolder}/main_tiles_16x16_{index}.png");
+                // 0-47 tek tek PNG olarak var; iç köşeler gibi sonrakiler yalnız sprite sheet'te
+                created.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{CaveFolder}/main_tiles_16x16_{index}.png") ??
+                                 AssetDatabase.LoadAllAssetsAtPath(CaveSheetPath).OfType<Sprite>().FirstOrDefault(sp => sp.name == $"tileset-cave_{index}");
                 created.colliderType = Tile.ColliderType.Sprite;
                 AssetDatabase.CreateAsset(created, path);
                 tile = created;
@@ -409,27 +600,6 @@ public static class LevelBuilder
         so.FindProperty("breakSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(BreakSoundPath);
         so.ApplyModifiedPropertiesWithoutUndo();
         prefab = PrefabUtility.SaveAsPrefabAsset(go, CrackedPrefabPath);
-        Object.DestroyImmediate(go);
-        return prefab;
-    }
-
-    internal static GameObject SpikesPrefab()
-    {
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SpikesPrefabPath);
-        if (prefab)
-            return prefab;
-
-        GameObject go = new GameObject("Spikes");
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpikesSpritePath);
-        sr.sortingOrder = 3;
-        // Yalnız alt kısım öldürür; uçlara sürtünmek affedilir
-        BoxCollider2D trigger = go.AddComponent<BoxCollider2D>();
-        trigger.isTrigger = true;
-        trigger.size = new Vector2(0.12f, 0.08f);
-        trigger.offset = new Vector2(0f, -0.04f);
-        go.AddComponent<Spikes>();
-        prefab = PrefabUtility.SaveAsPrefabAsset(go, SpikesPrefabPath);
         Object.DestroyImmediate(go);
         return prefab;
     }
@@ -596,7 +766,7 @@ public static class LevelBuilder
         }
 
         ClearPlacedObjects(scene);
-        BuildTiles(level, platforms, ladders);
+        BuildTiles(level, scene, platforms, ladders);
         BuildBackground(level, mapRoot.transform.Find("Background"));
 
         // Odanın iç sınırları

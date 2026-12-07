@@ -3,8 +3,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 
-// Elle yapılmış eski sahnelere (Tutorial, Level 1-3) çatlak taş ve diken yerleştirir.
+// Elle yapılmış eski sahnelere (Tutorial, Level 1-3) çatlak taş ve diken yerleştirir. Dikenler Spikes tilemap'ine yazılır.
 // Koordinatlar karo hücresidir (0.16 birim). Tekrar çalıştırmak güvenli: önce kendi koyduklarını siler.
 public static class ClassicLevelMechanics
 {
@@ -54,12 +55,11 @@ public static class ClassicLevelMechanics
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
         GameObject cracked = LevelBuilder.CrackedBlockPrefab();
-        GameObject spikes = LevelBuilder.SpikesPrefab();
         foreach (Plan plan in Plans)
-            Apply(plan, cracked, spikes);
+            Apply(plan, cracked);
     }
 
-    static void Apply(Plan plan, GameObject cracked, GameObject spikes)
+    static void Apply(Plan plan, GameObject cracked)
     {
         Scene scene = EditorSceneManager.OpenScene(plan.Scene, OpenSceneMode.Single);
         GameObject map = null;
@@ -73,7 +73,7 @@ public static class ClassicLevelMechanics
         }
 
         // Önceki çalıştırmadan kalanları sil
-        string[] ours = { AssetDatabase.GetAssetPath(cracked), AssetDatabase.GetAssetPath(spikes) };
+        string[] ours = { AssetDatabase.GetAssetPath(cracked) };
         List<GameObject> doomed = new List<GameObject>();
         foreach (Transform t in map.GetComponentsInChildren<Transform>(true))
         {
@@ -87,14 +87,17 @@ public static class ClassicLevelMechanics
             if (go)
                 Object.DestroyImmediate(go);
 
+        Tilemap spikes = LevelBuilder.SpikesTilemap(scene);
+        if (spikes)
+            spikes.ClearAllTiles();
         int blocks = 0, spikeCount = 0;
         foreach (RectInt r in plan.Cracked)
             for (int x = r.xMin; x < r.xMax; x++)
                 for (int y = r.yMin; y < r.yMax; y++, blocks++)
                     LevelBuilder.Place(cracked, map.transform, Center(x, y));
         foreach (Vector3Int s in plan.Spikes)
-            for (int x = s.x; x <= s.y; x++, spikeCount++)
-                LevelBuilder.Place(spikes, map.transform, Center(x, s.z));
+            for (int x = s.x; x <= s.y && spikes; x++, spikeCount++)
+                LevelBuilder.SetSpike(spikes, spikes.WorldToCell(Center(x, s.z)), false);
         foreach ((Vector2Int cell, string name, string text) in plan.Hints)
             LevelBuilder.CreateHint(map.transform, '_', text, Center(cell.x, cell.y)).name = name;
 
