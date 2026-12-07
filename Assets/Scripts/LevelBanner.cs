@@ -20,7 +20,9 @@ public class LevelBanner : MonoBehaviour
         CanvasScaler scaler = root.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        // 1920x1080'den dar ya da uzun ekranda (16:10, 4:3, 21:9) tuval o yönde büyür: yerleşim
+        // 1080p'deki gibi kalır, kenara bağlı öğeler ekranın kenarında durur
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         GameObject textGo = new GameObject("Text", typeof(RectTransform));
         textGo.transform.SetParent(root.transform, false);
