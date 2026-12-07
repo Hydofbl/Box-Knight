@@ -244,6 +244,7 @@ public class CreditsSequence : MonoBehaviour
             yield return null;
         SfxBank.PlayVariant(SfxBank.I.land, 0.9f, 0.9f);
         CameraFollow.Shake(0.025f, 0.15f);
+        Rumble.Pulse(0.3f, 0.15f, 0.15f);
         Dust.Burst(new Vector2(x, floorY), 10, 0.45f);
     }
 

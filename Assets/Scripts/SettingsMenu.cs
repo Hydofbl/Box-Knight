@@ -5,7 +5,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Ayarlar paneli: müzik ve efekt sesi, tam ekran. Ana menü ve duraklatma menüsü açar.
+// Ayarlar paneli: müzik ve efekt sesi, ekran sarsıntısı, titreşim, tam ekran ve kontroller listesi.
+// Ana menü ve duraklatma menüsü açar.
 public class SettingsMenu : MonoBehaviour
 {
     static SettingsMenu current;
@@ -13,6 +14,7 @@ public class SettingsMenu : MonoBehaviour
     public static int ClosedFrame { get; private set; } = -1;
 
     const float LabelX = -470f, ControlX = 90f, ValueX = 500f;
+    const float FirstRowY = 245f, RowStep = 110f;
     static readonly Color TrackColor = new Color(0.25f, 0.21f, 0.3f, 1f);
 
     Action onClose;
@@ -29,7 +31,8 @@ public class SettingsMenu : MonoBehaviour
 
     void Update()
     {
-        if (GameInput.BackDown)
+        // Kontroller paneli açıkken ESC/B önce onu kapatır
+        if (GameInput.BackDown && !ControlsPanel.IsOpen && ControlsPanel.ClosedFrame != Time.frameCount)
             Close();
     }
 
@@ -52,44 +55,79 @@ public class SettingsMenu : MonoBehaviour
     {
         Transform root = transform;
         PixelUi.Dim(root);
-        PixelUi.MakeText(root, "Settings", 120, PixelUi.TitleColor, new Vector2(0f, 330f), new Vector2(1000f, 160f));
+        PixelUi.MakeText(root, "Settings", 120, PixelUi.TitleColor, new Vector2(0f, 410f), new Vector2(1000f, 160f));
+
+        float y = FirstRowY;
+        float NextRow()
+        {
+            float row = y;
+            y -= RowStep;
+            return row;
+        }
 
         List<Selectable> items = new List<Selectable>
         {
-            VolumeRow(root, "Music", 160f, GameSettings.Music, v => GameSettings.Music = v, sprite),
-            VolumeRow(root, "Effects", 30f, GameSettings.Sfx, v => GameSettings.Sfx = v, sprite),
+            SliderRow(root, "Music", NextRow(), GameSettings.Music, v => GameSettings.Music = v, sprite, null),
+            SliderRow(root, "Effects", NextRow(), GameSettings.Sfx, v => GameSettings.Sfx = v, sprite, null),
+            // Değişince yeni gücü göstermek için ekran bir kez sarsılır (bölümde, duraklatma menüsünün arkasında)
+            SliderRow(root, "Screen shake", NextRow(), GameSettings.Shake, v => GameSettings.Shake = v, sprite,
+                () => CameraFollow.Shake(0.03f, 0.25f)),
         };
 
-#if !UNITY_WEBGL
-        Label(root, "Fullscreen", -100f);
-        Button full = PixelUi.MakeButton(root, OnOff(Screen.fullScreen), new Vector2(ControlX, -100f), new Vector2(560f, 100f), sprite, null);
-        TMP_Text fullText = full.GetComponentInChildren<TMP_Text>();
-        full.onClick.AddListener(() =>
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+        items.Add(ToggleRow(root, "Vibration", NextRow(), () => GameSettings.Vibration, on =>
         {
-            bool on = !Screen.fullScreen;
-            Screen.fullScreen = on;
-            fullText.text = OnOff(on);
-        });
-        items.Add(full);
+            GameSettings.Vibration = on;
+            if (on)
+                Rumble.Pulse(0.4f, 0.3f, 0.25f); // gamepad'le açılınca nasıl hissettirdiği hemen duyulur
+        }, sprite));
 #endif
 
-        items.Add(PixelUi.MakeButton(root, "Back", new Vector2(0f, -280f), new Vector2(500f, 120f), sprite, Close, confirmSound: false));
+#if !UNITY_WEBGL
+        items.Add(ToggleRow(root, "Fullscreen", NextRow(), () => Screen.fullScreen, on => Screen.fullScreen = on, sprite));
+#endif
+
+        Vector2 size = new Vector2(500f, 100f);
+        Button controls = PixelUi.MakeButton(root, "Controls", new Vector2(0f, -305f), size, sprite, null);
+        controls.onClick.AddListener(() => ControlsPanel.Open(sprite, () =>
+        {
+            if (EventSystem.current)
+                EventSystem.current.SetSelectedGameObject(controls.gameObject);
+        }));
+        items.Add(controls);
+        items.Add(PixelUi.MakeButton(root, "Back", new Vector2(0f, -430f), size, sprite, Close, confirmSound: false));
         PixelUi.ChainVertical(items.ToArray());
 
         if (EventSystem.current)
             EventSystem.current.SetSelectedGameObject(items[0].gameObject);
     }
 
+    // Açık/kapalı butonu. Durum her tıkta yeniden okunur (tam ekran bir kare sonra değişir).
+    static Button ToggleRow(Transform root, string text, float y, Func<bool> get, Action<bool> set, Sprite sprite)
+    {
+        Label(root, text, y);
+        Button button = PixelUi.MakeButton(root, OnOff(get()), new Vector2(ControlX, y), new Vector2(560f, 100f), sprite, null);
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+        bool state = get();
+        button.onClick.AddListener(() =>
+        {
+            state = !state;
+            set(state);
+            label.text = OnOff(state);
+        });
+        return button;
+    }
+
     static string OnOff(bool on) => on ? "On" : "Off";
 
     static void Label(Transform root, string text, float y)
     {
-        TextMeshProUGUI label = PixelUi.MakeText(root, text, 64, Color.white, new Vector2(LabelX, y), new Vector2(400f, 100f));
+        TextMeshProUGUI label = PixelUi.MakeText(root, text, 64, Color.white, new Vector2(LabelX, y), new Vector2(480f, 100f));
         label.alignment = TextAlignmentOptions.Left;
     }
 
     // 0-10 adımlı kaydırıcı; sol/sağ ok ve gamepad ile de değişir
-    static Slider VolumeRow(Transform root, string text, float y, float value, Action<float> onChange, Sprite sprite)
+    static Slider SliderRow(Transform root, string text, float y, float value, Action<float> onChange, Sprite sprite, Action preview)
     {
         Label(root, text, y);
         TextMeshProUGUI valueText = PixelUi.MakeText(root, "", 56, Color.white, new Vector2(ValueX, y), new Vector2(200f, 100f));
@@ -139,6 +177,7 @@ public class SettingsMenu : MonoBehaviour
             // Perde değerle yükselir; efekt kaydırıcısında yeni seviyeyi de duyurur
             MusicPlayer.PlayUi(SfxBank.I.uiMove, 0.8f + 0.04f * v);
             valueText.text = $"{v * 10f:0}%";
+            preview?.Invoke();
         });
         return slider;
     }

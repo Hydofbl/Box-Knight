@@ -47,6 +47,8 @@ public class PauseMenu : MonoBehaviour
         Time.timeScale = paused ? 0f : 1f;
         Time.fixedDeltaTime = 0.02f;
         MusicPlayer.SetSlowMo(paused);
+        if (paused)
+            Rumble.Stop(); // ölüm titreşimi menünün altında sürmesin
         root.SetActive(paused);
         if (paused)
             Select(resumeButton);

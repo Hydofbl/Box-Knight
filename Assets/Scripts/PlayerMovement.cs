@@ -365,6 +365,8 @@ public class PlayerMovement : MonoBehaviour
             Puff(Mathf.RoundToInt(3f + 6f * a), 0.25f + 0.35f * a);
         if (a > 0.5f)
             CameraFollow.Shake(0.03f * a, 0.12f);
+        if (a > 0.3f)
+            Rumble.Pulse(0.5f * a, 0.25f * a, 0.1f + 0.08f * a);
     }
 
     void Shooting()
@@ -373,6 +375,7 @@ public class PlayerMovement : MonoBehaviour
         audioSource.Play();
         rb.linearVelocity = LaunchVelocity();
         squash = new Vector2(0.75f, 1.3f);
+        Rumble.Pulse(0.1f, 0.35f, 0.08f); // fırlayışta kısa, ince bir tık
         Puff(4, 0.25f);
     }
 

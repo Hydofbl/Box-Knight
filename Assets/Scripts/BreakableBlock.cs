@@ -29,6 +29,7 @@ public class BreakableBlock : MonoBehaviour
             return;
         MusicPlayer.PlaySfx(breakSound);
         CameraFollow.Shake(0.03f, 0.15f);
+        Rumble.Pulse(0.45f, 0.35f, 0.18f);
 
         // Bağlı taşları genişlik öncelikli bul; uzaklık, dağılma sırasını belirler
         Queue<(BreakableBlock block, int ring)> queue = new Queue<(BreakableBlock, int)>();

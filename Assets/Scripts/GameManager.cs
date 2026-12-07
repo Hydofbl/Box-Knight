@@ -50,6 +50,7 @@ public class GameManager : MonoBehaviour
     {
         MusicPlayer.PlaySfx(gateOpenSound);
         CameraFollow.Shake(0.02f, 0.15f);
+        Rumble.Pulse(0.3f, 0.2f, 0.2f);
         Bounds b = openGate.GetComponentInChildren<SpriteRenderer>().bounds;
         Dust.Burst(new Vector2(b.center.x, b.min.y), 12, 0.5f);
         StartCoroutine(Punch(openGate.transform, gateScale, 0.12f));

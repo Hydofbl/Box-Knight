@@ -14,8 +14,12 @@ public class CameraFollow : MonoBehaviour
         shakeTime = 0f;
     }
 
+    // Güç, ayarlardaki sarsıntı oranıyla ölçeklenir; 0'da hiç sarsılmaz
     public static void Shake(float amount, float duration)
     {
+        amount *= GameSettings.Shake;
+        if (amount <= 0f)
+            return;
         if (shakeTime > 0f && amount < shakeAmount * shakeTime / shakeDuration)
             return;
         shakeAmount = amount;

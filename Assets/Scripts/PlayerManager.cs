@@ -190,6 +190,7 @@ public class PlayerManager : MonoBehaviour
         Time.timeScale = 0;
         MusicPlayer.PlaySfx(deathSound);
         CameraFollow.Shake(0.05f, 0.35f);
+        Rumble.Pulse(0.8f, 0.6f, 0.4f);
         SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>();
         foreach (SpriteRenderer sr in renderers)
             sr.color = new Color(1f, 0.25f, 0.25f, sr.color.a);
