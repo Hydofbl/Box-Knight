@@ -78,10 +78,12 @@ public static class LevelBuilder
         public bool Solid(int c, int r) => At(c, r) == '#';
     }
 
-    static LevelText Parse(string path)
+    static LevelText Parse(string path) => Parse(File.ReadAllLines(path));
+
+    static LevelText Parse(IEnumerable<string> lines)
     {
         LevelText level = new LevelText();
-        foreach (string raw in File.ReadAllLines(path))
+        foreach (string raw in lines)
         {
             string line = raw.TrimEnd();
             if (line.Length == 0 || line.StartsWith("//"))
@@ -542,6 +544,136 @@ public static class LevelBuilder
         prefab = PrefabUtility.SaveAsPrefabAsset(go, PlatformPrefabPath);
         Object.DestroyImmediate(go);
         return prefab;
+    }
+
+    // ---------- jenerik ----------
+
+    const string CreditsScene = "Assets/Scenes/Credits.unity";
+    const string SignSpritePath = "Assets/2D Assets/spr_sign.png";
+    const string PixelFontPath = "Assets/Fonts/PixelifySans SDF.asset";
+
+    // Tek ekranlık mağara odası (kamera 20x11 karo gösterir); D şövalyenin çıktığı kapı
+    static readonly string[] CreditsRoom =
+    {
+        "####################",
+        "#                  #",
+        "#                  #",
+        "#                  #",
+        "#                  #",
+        "#                  #",
+        "#                  #",
+        "#                  #",
+        "#                  #",
+        "# D                #",
+        "####################",
+    };
+
+    // Eski 3D jenerik sahnesinin yerine bölüm şablonundan kurulur: aynı karolar, arka plan, kamera ve müzik.
+    // Oyuncu, oyun yöneticisi ve HUD silinir; şövalyenin görüntüsü ve animasyonu CreditsSequence'e kalır.
+    [MenuItem("Tools/Box Knight/Build Credits Scene")]
+    static void BuildCredits()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+        AssetDatabase.DeleteAsset(CreditsScene);
+        if (AssetDatabase.IsValidFolder("Assets/Scenes/Credits")) // eski sahnenin ışık verisi
+            AssetDatabase.DeleteAsset("Assets/Scenes/Credits");
+        AssetDatabase.CopyAsset(TemplateScene, CreditsScene);
+        Scene scene = EditorSceneManager.OpenScene(CreditsScene, OpenSceneMode.Single);
+
+        LevelText level = Parse(CreditsRoom);
+        GameObject mapRoot = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Map");
+        Tilemap platforms = FindTilemap(scene, "Platforms");
+        Tilemap ladders = FindTilemap(scene, "Ladders");
+        PlayerManager player = Object.FindFirstObjectByType<PlayerManager>();
+        GameManager gameManager = Object.FindFirstObjectByType<GameManager>();
+        CameraFollow cam = Object.FindFirstObjectByType<CameraFollow>();
+        Transform door = mapRoot ? mapRoot.transform.Find("door") : null;
+        if (!mapRoot || !platforms || !ladders || !player || !gameManager || !door || !cam)
+        {
+            Debug.LogError("LevelBuilder: şablon sahne beklenen yapıda değil (Map, Platforms, Ladders, door, Player, GameManager, kamera).");
+            return;
+        }
+
+        ClearPlacedObjects(scene);
+        BuildTiles(level, platforms, ladders);
+        BuildBackground(level, mapRoot.transform.Find("Background"));
+
+        // Odanın iç sınırları
+        int minC = int.MaxValue, maxC = int.MinValue, minR = int.MaxValue, maxR = int.MinValue;
+        for (int r = 0; r < level.Height; r++)
+            for (int c = 0; c < level.Width; c++)
+            {
+                if (level.Solid(c, r))
+                    continue;
+                minC = Mathf.Min(minC, c); maxC = Mathf.Max(maxC, c);
+                minR = Mathf.Min(minR, r); maxR = Mathf.Max(maxR, r);
+                if (level.At(c, r) == 'D')
+                {
+                    Vector3 center = CellCenter(level, c, r);
+                    door.position = new Vector3(center.x, center.y - Cell * 0.5f + 0.16f, 0f);
+                }
+            }
+
+        // Kapı açık dursun; kapı yazısı ve oyun yöneticisi gider
+        SerializedObject gm = new SerializedObject(gameManager);
+        GameObject openGate = gm.FindProperty("openGate").objectReferenceValue as GameObject;
+        GameObject closeGate = gm.FindProperty("closeGate").objectReferenceValue as GameObject;
+        GameObject doorText = gm.FindProperty("doorText").objectReferenceValue as GameObject;
+        if (openGate) openGate.SetActive(true);
+        if (closeGate) closeGate.SetActive(false);
+        if (doorText) Object.DestroyImmediate(doorText);
+
+        // Şövalye: oyuncunun gövdesinden yalnız görüntü ve animasyon
+        SpriteRenderer bodySprite = player.Body.GetComponent<SpriteRenderer>();
+        GameObject knight = new GameObject("Knight");
+        SpriteRenderer knightSprite = knight.AddComponent<SpriteRenderer>();
+        knightSprite.sprite = bodySprite.sprite;
+        knightSprite.sharedMaterial = bodySprite.sharedMaterial;
+        knightSprite.sortingOrder = 6;
+        Animator knightAnimator = knight.AddComponent<Animator>();
+        knightAnimator.runtimeAnimatorController = player.Body.GetComponent<Animator>().runtimeAnimatorController;
+
+        Object.DestroyImmediate(player.gameObject);
+        Object.DestroyImmediate(gameManager.gameObject);
+
+        // HUD'dan yalnız müzik çalar kalır
+        MusicPlayer music = Object.FindFirstObjectByType<MusicPlayer>();
+        if (music)
+            for (int i = music.transform.childCount - 1; i >= 0; i--)
+                Object.DestroyImmediate(music.transform.GetChild(i).gameObject);
+
+        // Kamera odanın ortasında sabit durur (takip edilen yok, yalnız sarsılır)
+        SerializedObject follow = new SerializedObject(cam);
+        follow.FindProperty("followTransform").objectReferenceValue = null;
+        follow.ApplyModifiedPropertiesWithoutUndo();
+        cam.transform.position = new Vector3(level.Width * Cell * 0.5f, level.Height * Cell * 0.5f, cam.transform.position.z);
+
+        GameObject credits = new GameObject("Credits");
+        SerializedObject seq = new SerializedObject(credits.AddComponent<CreditsSequence>());
+        seq.FindProperty("knight").objectReferenceValue = knightAnimator;
+        seq.FindProperty("door").objectReferenceValue = door;
+        seq.FindProperty("signSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(SignSpritePath);
+        seq.FindProperty("font").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(PixelFontPath);
+        seq.FindProperty("minX").floatValue = minC * Cell;
+        seq.FindProperty("maxX").floatValue = (maxC + 1) * Cell;
+        seq.FindProperty("floorY").floatValue = (level.Height - 1 - maxR) * Cell;
+        seq.FindProperty("ceilingY").floatValue = (level.Height - minR) * Cell;
+        seq.ApplyModifiedPropertiesWithoutUndo();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+
+        // Sahne yeniden oluştuğu için kimliği değişti; build listesindeki yeri aynı kalır
+        List<EditorBuildSettingsScene> scenes = EditorBuildSettings.scenes.ToList();
+        int index = scenes.FindIndex(s => s.path == CreditsScene);
+        if (index >= 0)
+            scenes[index] = new EditorBuildSettingsScene(CreditsScene, true);
+        else
+            scenes.Add(new EditorBuildSettingsScene(CreditsScene, true));
+        EditorBuildSettings.scenes = scenes.ToArray();
+        AssetDatabase.SaveAssets();
+        Debug.Log("LevelBuilder: jenerik sahnesi kuruldu.");
     }
 
     static void AddToBuildSettings(string scenePath)

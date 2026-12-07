@@ -25,7 +25,8 @@ public class CameraFollow : MonoBehaviour
     void LateUpdate()
     {
         float t = 1f - Mathf.Pow(1f - smoothSpeed, Time.deltaTime * 60f);
-        Vector3 target = new Vector3(followTransform.position.x, followTransform.position.y, followPos.z);
+        // Takip edilen yoksa (jenerik) kamera yerinde durur, yalnız sarsılır
+        Vector3 target = followTransform ? new Vector3(followTransform.position.x, followTransform.position.y, followPos.z) : followPos;
         followPos = Vector3.Lerp(followPos, target, t);
 
         Vector3 offset = Vector3.zero;

@@ -31,5 +31,5 @@ EditorBuildSettings:
     guid: b60e8712ec6b681439ee7520a9a6ff8c
   - enabled: 1
     path: Assets/Scenes/Credits.unity
-    guid: 13921274cbb8872409be7ad82b7acd16
+    guid: 208a522de42bd4a4fad445d00b6c6785
   m_configObjects: {}

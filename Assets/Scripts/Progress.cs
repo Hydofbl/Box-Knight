@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -48,6 +49,11 @@ public static class Progress
         }
     }
 
+    // Oyun açıkken rekoru kırılan bölümler (bitiş ekranında vurgulanır)
+    static readonly HashSet<int> sessionRecords = new HashSet<int>();
+
+    public static bool NewRecordThisSession(int buildIndex) => sessionRecords.Contains(buildIndex);
+
     // Bitirilen bölümü kaydeder; yeni rekorsa true
     public static bool Complete(int buildIndex, float time)
     {
@@ -58,6 +64,7 @@ public static class Progress
             return false;
         PlayerPrefs.SetFloat(BestKey + SceneName(buildIndex), time);
         PlayerPrefs.Save();
+        sessionRecords.Add(buildIndex);
         return true;
     }
 
